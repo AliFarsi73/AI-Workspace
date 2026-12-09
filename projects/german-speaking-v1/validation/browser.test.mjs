@@ -1,36 +1,22 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { createAppServer } from '../app/server.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
-const port = Number(process.env.VALIDATION_PORT ?? 3102);
-const origin = `http://localhost:${port}`;
-
+const port = Number(process.env.VALIDATION_PORT ?? 0);
+let origin;
 let browser;
 let server;
-let serverOutput = '';
 
 before(async () => {
-  server = spawn(process.execPath, ['server.mjs'], {
-    cwd: fileURLToPath(new URL('../app/', import.meta.url)),
-    env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  server.stdout.on('data', chunk => { serverOutput += chunk; });
-  server.stderr.on('data', chunk => { serverOutput += chunk; });
-
-  for (let attempt = 0; attempt < 50; attempt += 1) {
-    assert.equal(server.exitCode, null, serverOutput);
-    const response = await fetch(origin).catch(() => null);
-    if (response?.ok) break;
-    if (attempt === 49) assert.fail(`Local mock did not start. ${serverOutput}`);
-    await delay(100);
-  }
+  server = createAppServer();
+  server.listen(port, '127.0.0.1');
+  await once(server, 'listening');
+  origin = `http://localhost:${server.address().port}`;
 
   browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH ?? '/usr/bin/chromium',
@@ -40,10 +26,7 @@ before(async () => {
 
 after(async () => {
   await browser?.close();
-  if (server?.exitCode === null && server.signalCode === null) {
-    server.kill();
-    await once(server, 'exit');
-  }
+  if (server?.listening) await new Promise(resolve => server.close(resolve));
 });
 
 async function withPage(check, { mobile = false, microphone = false, init } = {}) {
@@ -90,30 +73,66 @@ async function localJSON(path, data) {
   return { status: response.status, output: await response.json() };
 }
 
-test('C06 and C09: local mock grounds corrections and rejects invalid requests', async () => {
+test('R03, R04 and R07: the mock checks task fit before feedback or achievement credit', async () => {
   const response = await fetch(origin);
   assert.match(response.headers.get('content-security-policy') ?? '', /connect-src 'self'/);
   assert.match(response.headers.get('permissions-policy') ?? '', /microphone=\(self\)/);
   assert.equal(response.headers.get('cache-control'), 'no-store');
 
   const fixtures = await (await fetch(`${origin}/api/scenarios`)).json();
-  const entry = fixtures.find(fixture => fixture.id === 'colleague').levels.A2;
-  const source = entry.feedback.corrections[0].source;
-  const identity = { scenario: 'colleague', level: 'A2' };
-  const fullUnrelated = [source, 'Das Wetter ist schön.', 'Mein Bus kommt später.'];
-  const mixed = await localJSON('/api/mock/feedback', { ...identity, turns: fullUnrelated });
-  assert.equal(mixed.status, 200);
-  assert.notEqual(mixed.output.positive.text, entry.feedback.praise.text,
-    'Finishing with an unrelated reply does not claim that lesson goals were met');
-  assert.deepEqual(mixed.output.corrections.map(item => item.source), [source]);
+  assert.ok(fixtures.length > 0);
+  for (const fixture of fixtures) {
+    for (const [level, entry] of Object.entries(fixture.levels)) {
+      const identity = { scenario: fixture.id, level };
+      const replies = [];
+      for (const [turn, step] of entry.turns.entries()) {
+        const solution = step.choices.find(choice => choice.correct);
+        assert.ok(solution);
+        const base = { ...identity, turn, kind: 'written' };
+        for (const text of ['Mars ist rot.', 'Banane Banane Banane.', '    ', `${solution.text} Nicht.`]) {
+          const result = await localJSON('/api/mock/turn', { ...base, text });
+          assert.equal(result.status, 200);
+          assert.notEqual(result.output.status, 'accepted', `${fixture.id} ${level} turn ${turn + 1}: ${text}`);
+          if (text.trim()) {
+            assert.equal(result.output.status, 'rejected');
+            assert.ok(result.output.feedback.text);
+            assert.match(result.output.solution.translation, /\p{Script=Arabic}/u);
+            assert.ok(result.output.hint.text);
+          }
+        }
+        const wrongIndex = step.choices.findIndex(choice => !choice.correct);
+        const wrong = await localJSON('/api/mock/turn', { ...identity, turn, kind: 'choice', choice: wrongIndex });
+        assert.equal(wrong.output.status, 'rejected');
+        assert.equal(wrong.output.feedback.text, step.choices[wrongIndex].feedback.text);
+        const result = await localJSON('/api/mock/turn', { ...base, text: solution.text });
+        assert.equal(result.output.status, 'accepted');
+        replies.push({ text: result.output.text, kind: result.output.kind });
+      }
 
+      const genuine = await localJSON('/api/mock/feedback', { ...identity, turns: replies });
+      assert.equal(genuine.status, 200);
+      assert.equal(genuine.output.complete, true);
+      assert.equal(genuine.output.credit, true);
+
+      const incomplete = await localJSON('/api/mock/feedback', { ...identity, turns: replies.slice(0, 1) });
+      assert.equal(incomplete.output.credit, false);
+      const guidedReplies = entry.turns.map(() => ({ kind: 'sample' }));
+      const guided = await localJSON('/api/mock/feedback', { ...identity, turns: guidedReplies });
+      assert.equal(guided.output.complete, true);
+      assert.equal(guided.output.credit, false);
+      assert.deepEqual(guided.output.corrections, []);
+      const unrelated = replies.toSpliced(1, 1, { text: 'Der Himmel ist blau.', kind: 'written' });
+      const falseSuccess = await localJSON('/api/mock/feedback', { ...identity, turns: unrelated });
+      assert.equal(falseSuccess.status, 400, 'The service itself refuses to credit unrelated answers');
+    }
+  }
+
+  const identity = { scenario: 'colleague', level: 'A2' };
   const invalid = await localJSON('/api/mock/turn', { ...identity, turn: 999, kind: 'sample' });
   assert.equal(invalid.status, 400);
-  const empty = await localJSON('/api/mock/turn', { ...identity, turn: 0, kind: 'confirmed', text: ' ' });
-  assert.equal(empty.output.status, 'unclear');
   const unknown = await localJSON('/api/mock/turn', { ...identity, scenario: 'missing', turn: 0, kind: 'sample' });
   assert.equal(unknown.status, 400);
-  const oversized = await localJSON('/api/mock/turn', { ...identity, turn: 0, text: 'a'.repeat(13_000) });
+  const oversized = await localJSON('/api/mock/turn', { ...identity, turn: 0, kind: 'written', text: 'a'.repeat(13_000) });
   assert.equal(oversized.status, 413);
 });
 
@@ -122,7 +141,7 @@ const cases = [
   { id: 'colleague', level: 'B1', title: 'Mit einer Kollegin sprechen', answer: /Aufgabe soll ich zuerst erledigen/, goal: /Wenn ich einen Fehler finde.*Sonst bereite ich die Liste/i, corrections: 2 },
   { id: 'teacher', level: 'A2', title: 'Mit einer Lehrerin sprechen', answer: /Wie geht es meinem Kind/, goal: /jeden Abend fünf Minuten/i, corrections: 1 },
   { id: 'teacher', level: 'B1', title: 'Mit einer Lehrerin sprechen', answer: /ein Beispiel aus dem Unterricht/, goal: /Freitag passt.*zu Hause/i, corrections: 1 },
-  { id: 'appointment', level: 'A2', title: 'Telefonisch einen Termin vereinbaren', answer: /Termin für die Reparatur meines Fahrrads/, goal: /am Dienstag um fünfzehn Uhr/i, corrections: 1 },
+  { id: 'appointment', level: 'A2', title: 'Telefonisch einen Termin vereinbaren', answer: /Fahrrad ist kaputt.*Termin bekommen/, goal: /am Dienstag um fünfzehn Uhr/i, corrections: 1 },
   { id: 'appointment', level: 'B1', title: 'Telefonisch einen Termin vereinbaren', answer: /anderen Nachmittag noch einen Termin/, goal: /am Donnerstag um sechzehn Uhr/i, corrections: 1 },
 ];
 
@@ -133,6 +152,15 @@ const slice = process.env.VALIDATION_SLICE === 'colleague'
 async function fitViewport(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true,
     'The view fits without document-wide horizontal scrolling');
+}
+
+async function disabledReason(page, button, pattern) {
+  assert.ok(await button.isDisabled());
+  const ids = await button.getAttribute('aria-describedby');
+  assert.ok(ids, 'Disabled action refers to its visible explanation');
+  const reason = page.locator(`#${ids.split(' ')[0]}`);
+  assert.ok(await reason.isVisible());
+  assert.match(await reason.textContent(), pattern);
 }
 
 async function startDialogue(page, item, { keyboard = false } = {}) {
@@ -152,15 +180,26 @@ async function startDialogue(page, item, { keyboard = false } = {}) {
 
   const start = page.getByRole('button', { name: 'Gespräch starten' });
   const grade = page.getByRole('button', { name: 'Antwort prüfen' });
-  assert.ok(await start.isDisabled(), 'Preparation is unsolved');
+  await disabledReason(page, start, /Wähle zuerst eine Antwort/);
+  await disabledReason(page, grade, /Wähle zuerst eine Antwort/);
   const radios = preparation.getByRole('radio');
   const correct = preparation.getByRole('radio', { name: item.answer });
   const correctValue = await correct.getAttribute('value');
   const distractor = radios.nth(correctValue === '0' ? 1 : 0);
   await distractor.check();
+  await disabledReason(page, start, /Prüfe deine ausgewählte Antwort/);
   await grade.click();
-  await page.getByText('Versuch es noch einmal. Welche Antwort passt zur Situation?').waitFor();
-  assert.ok(await start.isDisabled(), 'An incorrect answer does not unlock the dialogue');
+  const response = page.getByRole('region', { name: 'Rückmeldung zur Vorbereitung' });
+  await response.getByRole('heading', { name: 'Diese Antwort passt hier nicht' }).waitFor();
+  assert.match(await response.innerText(), item.answer, 'Incorrect preparation supplies the right model');
+  const explanation = await response.locator(':scope > p').first().textContent();
+  assert.ok(explanation.trim().length > 20);
+  assert.doesNotMatch(explanation, /Versuch es noch einmal. Welche Antwort passt zur Situation/);
+  if (item.id === 'colleague' && item.level === 'A2') assert.match(explanation, /Pause/);
+  assert.equal(await response.locator('details[open]').count(), 0);
+  await response.getByText('Übersetzung der passenden Antwort anzeigen', { exact: true }).click();
+  assert.match(await response.locator('details[open] [lang=fa][dir=rtl]').textContent(), /\p{Script=Arabic}/u);
+  await disabledReason(page, start, /passende Antwort/i);
 
   if (keyboard) {
     await correct.press('Space');
@@ -176,8 +215,37 @@ async function startDialogue(page, item, { keyboard = false } = {}) {
   assert.equal(await page.getByRole('heading', { name: 'Deine Rückmeldung' }).count(), 0);
 }
 
+async function checkWrittenMode(page) {
+  const mode = page.getByRole('button', { name: 'Selbst schreiben' });
+  if (await mode.getAttribute('aria-pressed') !== 'true') await mode.click();
+  const textbox = page.getByRole('textbox', { name: 'Deine Textantwort' });
+  await textbox.waitFor();
+  assert.match(await page.locator('#text-help').textContent(), /vorbereitete Formulierungen/);
+  if (!(await textbox.inputValue()).trim()) {
+    await disabledReason(page, page.getByRole('button', { name: 'Textantwort prüfen' }), /Gib zuerst eine Antwort ein/);
+  }
+  return textbox;
+}
+
+async function completeTurn(page, turn, text) {
+  const textbox = await checkWrittenMode(page);
+  await textbox.fill(text);
+  await page.getByRole('button', { name: 'Textantwort prüfen' }).click();
+  await page.getByText(turn < 3 ? `Runde ${turn + 1} von 3` : 'Dialog beendet', { exact: true }).waitFor();
+  const echo = page.locator('.echo');
+  assert.match(await echo.innerText(), /Deine letzte Textantwort/);
+  if (turn === 3) await page.locator('.partner-reaction').waitFor();
+}
+
+async function noCompletion(page) {
+  assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), [],
+    'Incomplete or guided practice does not create stored achievement');
+}
+
 for (const item of slice) {
-  test(`C01–C04, C06 and C10: ${item.id} ${item.level} reaches its closing goal and feedback`, async () => {
+  test(`R01–R05 and R07: ${item.id} ${item.level} checks learner wording before credit`, async () => {
+    const fixtures = await (await fetch(`${origin}/api/scenarios`)).json();
+    const scenario = fixtures.find(fixture => fixture.id === item.id).levels[item.level];
     await withPage(async page => {
       await startDialogue(page, item, { keyboard: item.id === 'colleague' && item.level === 'A2' });
       await fitViewport(page);
@@ -198,21 +266,34 @@ for (const item of slice) {
       await dialogue.getByRole('button', { name: 'Einfacher bitte' }).click();
       assert.notEqual(await transcript.textContent(), original, 'Simplification changes the prompt');
       await page.getByText('Runde 1 von 3', { exact: true }).waitFor();
-      await dialogue.getByRole('button', { name: 'Original anzeigen' }).click();
+      await dialogue.getByRole('button', { name: 'Original anhören' }).click();
       assert.equal(await transcript.textContent(), original);
+      await disabledReason(page, page.getByRole('button', { name: 'Gespräch beenden' }), /nach der ersten passenden Antwort/);
+
+      const firstText = await checkWrittenMode(page);
+      await firstText.fill('Mars ist rot.');
+      await page.getByRole('button', { name: 'Textantwort prüfen' }).click();
+      const rejection = page.getByRole('region', { name: 'Rückmeldung zur Antwort' });
+      await rejection.getByRole('heading', { name: 'Diese Formulierung erkennt die Demo noch nicht' }).waitFor();
+      assert.match(await rejection.innerText(), /Passende Antwort/);
+      assert.equal(await rejection.locator('details[open]').count(), 0);
+      await rejection.getByText('Übersetzung der passenden Antwort anzeigen', { exact: true }).click();
+      assert.match(await rejection.locator('details[open] [lang=fa][dir=rtl]').textContent(), /\p{Script=Arabic}/u);
+      await page.getByText('Runde 1 von 3', { exact: true }).waitFor();
+      await noCompletion(page);
 
       const usedReplies = [];
-      for (let turn = 1; turn <= 3; turn += 1) {
-        const sample = page.getByRole('button', { name: 'Beispielantwort verwenden' });
-        await sample.click();
-        await page.getByText(turn < 3 ? `Runde ${turn + 1} von 3` : 'Gespräch abgeschlossen', { exact: true }).waitFor();
-        const echo = dialogue.locator('.echo');
-        const text = await echo.evaluate(node => [...node.childNodes]
-          .filter(child => child.nodeType === Node.TEXT_NODE).map(child => child.textContent).join('').trim());
+      for (const [index, turn] of scenario.turns.entries()) {
+        const correction = scenario.feedback.corrections.find(item => turn.accepted.some(answer => answer.text === item.source));
+        const text = correction?.source ?? turn.sample.text;
+        await completeTurn(page, index + 1, text);
         usedReplies.push(text);
-        if (turn < 3) assert.equal(await transcript.isVisible(), false, 'Each new reply starts with text hidden');
+        if (index < 2) {
+          assert.equal(await transcript.isVisible(), false, 'Each new reply starts with text hidden');
+          assert.equal(await transcript.textContent(), scenario.turns[index + 1].text, 'The next partner prompt follows the selected task path');
+        }
       }
-      assert.match(usedReplies[2], item.goal, 'The final simulated learner reply achieves the stated objective');
+      assert.match(usedReplies[2], item.goal, 'The final written answer achieves the stated objective');
       assert.equal(await page.getByRole('heading', { name: 'Deine Rückmeldung' }).count(), 0, 'Feedback waits for explicit action');
 
       const feedbackAction = page.getByRole('button', { name: 'Rückmeldung ansehen' });
@@ -222,12 +303,13 @@ for (const item of slice) {
         await feedbackAction.press('Enter');
       } else await feedbackAction.click();
       await page.getByRole('heading', { name: 'Deine Rückmeldung' }).waitFor();
+      await page.getByText(/Mit eigenen Textantworten abgeschlossen/).waitFor();
       assert.equal(await page.getByText('Das ist gut gelungen', { exact: true }).count(), 1);
       const corrections = page.getByRole('article').filter({ hasText: 'Das kannst du verbessern' });
       assert.equal(await corrections.count(), item.corrections);
       for (const correction of await corrections.all()) {
         const quote = await correction.locator('q').first().textContent();
-        assert.ok(usedReplies.includes(quote), 'Correction quotes a submitted mock reply');
+        assert.ok(usedReplies.includes(quote), 'Correction quotes a submitted accepted reply');
       }
       assert.equal(await page.locator('details[open]').count(), 0, 'Feedback translations begin hidden');
       await page.locator('.note.success summary').click();
@@ -235,10 +317,10 @@ for (const item of slice) {
       assert.doesNotMatch(await page.getByRole('main').innerText(), /Aussprache.*(Punkte|Note)/i);
       assert.deepEqual(await page.evaluate(() => ({
         keys: Object.keys(localStorage),
-        entries: JSON.parse(localStorage.getItem('sprechraum.completed')),
+        entries: JSON.parse(localStorage.getItem('sprechraum.written-practice.v2')),
         session: Object.keys(sessionStorage),
         cookies: document.cookie,
-      })), { keys: ['sprechraum.completed'], entries: [{ id: item.id, level: item.level }], session: [], cookies: '' });
+      })), { keys: ['sprechraum.written-practice.v2'], entries: [{ id: item.id, level: item.level }], session: [], cookies: '' });
       await fitViewport(page);
 
       await page.getByRole('button', { name: 'Noch einmal üben' }).click();
@@ -249,6 +331,49 @@ for (const item of slice) {
     }, { mobile: item.level === 'B1' });
   });
 }
+
+test('R03 and R04: checked choice and guided demo have truthful progress', async () => {
+  await withPage(async page => {
+    await startDialogue(page, cases[0]);
+    const grade = page.getByRole('button', { name: 'Gesprächsantwort prüfen' });
+    await disabledReason(page, grade, /Wähle zuerst eine der Antworten/);
+    await page.getByRole('radio', { name: 'Wann machst du Pause?' }).check();
+    await grade.click();
+    const rejected = page.getByRole('region', { name: 'Rückmeldung zur Antwort' });
+    await rejected.getByRole('heading', { name: 'Diese Antwort passt hier nicht' }).waitFor();
+    assert.match(await rejected.innerText(), /Die Pause gehört hier nicht zur Aufgabe/);
+    await page.getByText('Runde 1 von 3', { exact: true }).waitFor();
+    await page.getByRole('radio', { name: 'Kannst du mir erklären, was ich machen soll?' }).check();
+    await grade.click();
+    await page.getByText('Runde 2 von 3', { exact: true }).waitFor();
+    assert.match(await page.locator('.echo').innerText(), /Deine gewählte Antwort/);
+    await page.getByRole('button', { name: 'Beispiel ansehen' }).click();
+    await page.getByText(/Es zählt nicht als eigene Antwort/).waitFor();
+    await page.getByRole('button', { name: 'Mit Beispiel fortfahren' }).click();
+    await page.getByText('Runde 3 von 3', { exact: true }).waitFor();
+    assert.match(await page.locator('.echo').innerText(), /Verwendetes Beispiel/);
+    if (await page.getByRole('button', { name: 'Beispiel ansehen' }).getAttribute('aria-pressed') !== 'true') {
+      await page.getByRole('button', { name: 'Beispiel ansehen' }).click();
+    }
+    await page.getByRole('button', { name: 'Mit Beispiel fortfahren' }).click();
+    await page.getByText('Dialog beendet', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Rückmeldung ansehen' }).click();
+    await page.getByText(/Geführter Dialog abgeschlossen/).waitFor();
+    assert.equal(await page.getByText('Das ist gut gelungen', { exact: true }).count(), 0);
+    await noCompletion(page);
+  });
+});
+
+test('R04: a completion marker from the rejected preview earns no revised credit', async () => {
+  await withPage(async page => {
+    await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
+    await page.getByRole('heading', { name: 'Dein Verlauf' }).waitFor();
+    assert.equal(await page.locator('.history-list li').count(), 0, 'Legacy false credit is absent from visible history');
+    assert.equal(await page.evaluate(() => localStorage.getItem('sprechraum.written-practice.v2')), null);
+  }, {
+    init: () => localStorage.setItem('sprechraum.completed', '[{"id":"colleague","level":"A2"}]'),
+  });
+});
 
 test('C05, C07 and C08: offline German fixtures play and can be repeated or simplified', async () => {
   const validRange = await fetch(`${origin}/audio/colleague-a2-1-main.mp3`, { headers: { range: 'bytes=0-31' } });
@@ -290,51 +415,61 @@ test('C05, C07 and C08: offline German fixtures play and can be repeated or simp
   });
 });
 
-test('C05 and C07: microphone error and synthetic capture have usable recovery and no media upload', async () => {
+test('R03 and R07: capture is local, replay is usable and rejected wording stays in the round', async () => {
   await withPage(async page => {
     await startDialogue(page, cases[0]);
+    const written = await checkWrittenMode(page);
     const requests = [];
     page.on('request', request => {
       if (request.method() === 'POST') requests.push(request.postDataJSON());
     });
-    const mic = page.getByRole('button', { name: 'Aufnahme starten' });
+    const mic = page.getByRole('button', { name: 'Aufnahme testen' });
     const stop = page.getByRole('button', { name: 'Aufnahme stoppen' });
     assert.equal(await page.evaluate(() => window.qaStreams.length), 0, 'No capture before explicit action');
 
     await mic.click();
     await stop.click();
-    const status = page.locator('#turn-status').filter({ hasText: /Die Aufnahme war nicht deutlich/ });
+    const status = page.locator('#turn-status').filter({ hasText: /Aufnahme war zu kurz oder zu leise/ });
     await status.waitFor();
     await page.getByText('Runde 1 von 3', { exact: true }).waitFor();
 
     await mic.click();
     await stop.waitFor();
-    // The implementation rejects clips shorter than 450 ms. Allow the synthetic mic time to emit audio.
+    // Give the synthetic microphone time to exceed the minimum capture duration.
     await delay(1_000);
     await stop.click();
-    const simulated = page.getByRole('textbox', { name: 'Simulierte Antwort bearbeiten oder übernehmen' });
-    await simulated.waitFor();
-    assert.match(await simulated.inputValue(), /Kannst du mir erklären/);
+    const clip = page.locator('audio[aria-label="Deine Aufnahme anhören"]');
+    await clip.waitFor();
+    assert.match(await clip.getAttribute('src'), /^blob:/);
+    await clip.evaluate(player => player.play());
+    await page.waitForFunction(() => document.querySelector('.recorded-clip')?.currentTime > 0.1);
+    assert.equal(await written.inputValue(), '', 'The app does not invent a transcript');
+    assert.deepEqual(requests, [], 'Capture and clip replay generated no POST request');
     await page.waitForFunction(() => window.qaStreams.length === 2 &&
       window.qaStreams.every(stream => stream.getTracks().every(track => track.readyState === 'ended')));
 
-    const edited = 'Kannst du mir die Arbeit bitte erklären?';
-    await simulated.fill(edited);
-    await page.getByRole('button', { name: 'Antwort übernehmen' }).click();
-    await page.getByText(edited, { exact: false }).waitFor();
+    const unrelated = 'Im Winter friert es.';
+    await written.fill(unrelated);
+    await page.getByRole('button', { name: 'Textantwort prüfen' }).click();
+    await page.getByRole('region', { name: 'Rückmeldung zur Antwort' }).waitFor();
+    await page.getByText('Runde 1 von 3', { exact: true }).waitFor();
+    await noCompletion(page);
+    const accepted = 'Kannst du mir erklären, was ich machen soll?';
+    await written.fill(accepted);
+    await page.getByRole('button', { name: 'Textantwort prüfen' }).click();
     await page.getByText('Runde 2 von 3', { exact: true }).waitFor();
+    assert.equal(await clip.count(), 0, 'The recorded clip was discarded after advancing');
     await page.getByRole('button', { name: 'Gespräch beenden' }).click();
     await page.getByRole('heading', { name: 'Deine Rückmeldung' }).waitFor();
-    assert.equal(await page.getByRole('article').filter({ hasText: 'Das kannst du verbessern' }).count(), 0);
+    await page.getByText(/Du hast den Dialog vorzeitig beendet/).waitFor();
+    await noCompletion(page);
 
     const turn = { scenario: 'colleague', level: 'A2', turn: 0 };
     assert.deepEqual(requests, [
-      { ...turn, kind: 'unclear' },
-      { ...turn, kind: 'recorded' },
-      { ...turn, kind: 'confirmed', text: edited },
-      { scenario: 'colleague', level: 'A2', turns: [edited] },
-    ], 'Capture sends no bytes, only a mock event and the explicitly confirmed text');
-    assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), [], 'Partial dialogue stays out of persistent history');
+      { ...turn, kind: 'written', text: unrelated },
+      { ...turn, kind: 'written', text: accepted },
+      { scenario: 'colleague', level: 'A2', turns: [{ kind: 'written', text: accepted }] },
+    ], 'Only learner-initiated text checks and feedback sent requests');
   }, {
     microphone: true,
     init: () => {
@@ -350,11 +485,13 @@ test('C05 and C07: microphone error and synthetic capture have usable recovery a
 
   await withPage(async page => {
     await startDialogue(page, cases[0]);
-    await page.getByRole('button', { name: 'Aufnahme starten' }).click();
+    const written = await checkWrittenMode(page);
+    await page.getByRole('button', { name: 'Aufnahme testen' }).click();
     const message = page.getByRole('status').filter({ hasText: /Der Mikrofonzugriff wurde nicht erlaubt/ });
     await message.waitFor();
-    assert.match(await page.locator('#turn-status').textContent(), /Der Mikrofonzugriff wurde nicht erlaubt/);
-    await page.getByRole('button', { name: 'Beispielantwort verwenden' }).click();
+    assert.match(await page.locator('#turn-status').textContent(), /deine Antwort schreiben/);
+    await written.fill('Kannst du mir erklären, was ich machen soll?');
+    await page.getByRole('button', { name: 'Textantwort prüfen' }).click();
     await page.getByText('Runde 2 von 3', { exact: true }).waitFor();
   }, {
     mobile: true,
@@ -380,41 +517,38 @@ test('C07: every scenario provides both main and simplified audio for all three 
   }
 });
 
-test('C07 and C09: a local German device voice precedes offline-file fallback', async () => {
+test('R06 and R07: three German samples share a comparison sentence and play locally', async () => {
+  const response = await fetch(`${origin}/api/voices`);
+  assert.ok(response.ok);
+  const { samples, selected, transcript } = await response.json();
+  assert.deepEqual(samples.map(sample => sample.id).sort(), ['kerstin', 'thorsten', 'thorsten-expressive']);
+  assert.ok(samples.some(sample => sample.id === selected));
+  assert.match(transcript, /Termin|Uhr/);
+  const descriptions = new Set(samples.map(sample => sample.description));
+  assert.equal(descriptions.size, 3);
+
   await withPage(async page => {
-    await startDialogue(page, cases[0]);
-    const audio = page.getByRole('button', { name: 'Antwort anhören', exact: true });
-    await audio.click();
-    assert.deepEqual(await page.evaluate(() => window.qaUtterances.map(item => ({
-      text: item.text, voice: item.voice.name, lang: item.lang,
-    }))), [{
-      text: 'Hallo! Kannst du morgen die Bestellung prüfen?',
-      voice: 'German device voice',
-      lang: 'de-DE',
-    }]);
-    assert.deepEqual(await page.evaluate(() => window.qaSources), [], 'Device voice was tried before a media file');
-    const result = page.waitForResponse(response => response.url().endsWith('/audio/colleague-a2-1-main.mp3'));
-    await page.evaluate(() => window.qaUtterances[0].onerror());
-    assert.ok((await result).ok(), 'A local voice error switched to an offline fixture');
-  }, {
-    init: () => {
-      window.qaUtterances = [];
-      window.qaSources = [];
-      const voices = [
-        { name: 'German network voice', lang: 'de-DE', localService: false },
-        { name: 'English device voice', lang: 'en-US', localService: true },
-        { name: 'German device voice', lang: 'de-DE', localService: true },
-      ];
-      Object.defineProperty(speechSynthesis, 'getVoices', { value: () => voices });
-      Object.defineProperty(speechSynthesis, 'speak', { value: utterance => window.qaUtterances.push(utterance) });
-      window.SpeechSynthesisUtterance = class {
-        constructor(text) { this.text = text; }
-      };
-      const Audio = window.Audio;
-      window.Audio = function (source) {
-        window.qaSources.push(source);
-        return new Audio(source);
-      };
-    },
-  });
+    await page.getByRole('button', { name: 'Stimmen vergleichen' }).click();
+    await page.getByRole('heading', { name: 'Stimmen vergleichen' }).waitFor();
+    assert.equal((await page.locator('blockquote').textContent()).trim(), transcript.trim());
+    assert.equal(await page.getByText('Stimme in den Übungen', { exact: true }).count(), 1);
+    const players = page.locator('audio[controls]');
+    assert.equal(await players.count(), 3);
+
+    for (const [index, sample] of samples.entries()) {
+      const expectedPath = `/voice/${sample.id}.mp3`;
+      const player = players.nth(index);
+      assert.equal(await player.getAttribute('src'), expectedPath);
+      assert.equal(await player.getAttribute('aria-label'), `${sample.name} anhören`);
+      const mediaResponse = page.waitForResponse(item => item.url().endsWith(expectedPath));
+      await player.evaluate(audio => audio.play());
+      assert.ok((await mediaResponse).ok());
+      await page.waitForFunction(index => document.querySelectorAll('audio')[index]?.currentTime > 0.1, index);
+      assert.ok(await player.evaluate(audio => Number.isFinite(audio.duration) && audio.duration > 1),
+        'Chromium decoded playable German comparison media');
+      if (index > 0) assert.ok(await players.nth(index - 1).evaluate(audio => audio.paused),
+        'Starting the next sample pauses the previous one');
+    }
+    await fitViewport(page);
+  }, { mobile: true });
 });

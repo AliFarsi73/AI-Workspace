@@ -21,7 +21,15 @@ Help Persian speakers who have studied German at A2–B1 and lack speaking confi
 
 ## Acceptance criteria
 
-A learner can start immediately, complete a spoken task in each of the three scenarios, hear German replies, reveal a Persian translation when needed, and receive feedback grounded in their own sentences after the conversation. The [execution plan](execution-plan.md#acceptance-and-independent-validation) specifies proposed checks and evidence for this outcome.
+The human acceptance test of the first mock failed on language-learning quality. The revised mock must meet these additional criteria before a second human acceptance request:
+
+- **Audio:** All partner prompts and simplified variants play natural-sounding German from an auditable neural source with no paid or live calls. Three German voice samples use the same script and comparable rendering conditions. They are labeled, playable, and accessible without starting a lesson or granting microphone permission. Verify decoding and playback separately from human judgments of prosody, clarity, and listening effort.
+- **Correction and recovery:** A wrong preparation choice gets a specific explanation, the correct German example, and an optional Persian translation. The learner can retry and knows what to do next. Unavailable controls have a visible explanation tied to the relevant step.
+- **Conversational continuity:** Each turn has a clear purpose, a believable response to the preceding turn, and a useful retry for an off-topic or unsupported answer. Repetition and simplification preserve progress. The two difficulty levels and the formality of each situation are observable.
+- **Honest outcomes:** Scripted examples and unsupported free-form attempts are represented explicitly. Blank, meaningless, unrelated, or unresolved answers neither advance the task as correct nor earn completion credit. Demonstration progress stays distinct from a learner completing the authored checks. The user can distinguish the preview's deterministic behavior from future AI recognition and language assessment.
+- **Product-quality review:** Independently walk through the entire learner journey, including mistakes, keyboard navigation, Persian reveals, microphone denial, feedback, and returning to another scenario. Record findings across usability, accessibility, education, conversational realism and audio. Assign fixes and retest before inviting the human to accept the revision. Keep native-device, screen-reader, and fluent listener evidence distinct from browser automation.
+
+See the [execution plan](execution-plan.md#acceptance-and-independent-validation) for the initial checks and [the quality review](validation/README.md) for updated evidence.
 
 ## Team and workflow
 

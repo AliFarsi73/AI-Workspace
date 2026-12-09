@@ -22,7 +22,7 @@ function send(response, status, value, type = 'application/json', headers = {}) 
   response.writeHead(status, {
     'Content-Type': type.startsWith('audio/') ? type : `${type}; charset=utf-8`,
     'Cache-Control': 'no-store',
-    'Content-Security-Policy': "default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
     'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
@@ -86,8 +86,17 @@ export function createAppServer() {
         const [file, type] = assets.get(path);
         return send(response, 200, await readFile(new URL(file, import.meta.url)), type);
       }
+      if (request.method === 'GET' && path === '/api/voices') {
+        const voices = await readFile(new URL('voice/voices.json', import.meta.url), 'utf8').catch(error => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (voices) return send(response, 200, JSON.parse(voices));
+        return send(response, 200, { selected: null, samples: [] });
+      }
       const audioFile = /^\/audio\/([a-z]+)-(a2|b1)-[1-3]-(main|help)\.mp3$/.exec(path);
-      if (['GET', 'HEAD'].includes(request.method) && audioFile && scenarioIds.includes(audioFile[1])) {
+      const sampleFile = /^\/voice\/[a-z0-9][a-z0-9-]{0,40}\.mp3$/.test(path);
+      if (['GET', 'HEAD'].includes(request.method) && (sampleFile || audioFile && scenarioIds.includes(audioFile[1]))) {
         const audio = await readFile(new URL(path.slice(1), import.meta.url)).catch(error => {
           if (error.code === 'ENOENT') return null;
           throw error;

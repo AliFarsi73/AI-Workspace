@@ -19,17 +19,14 @@ node --test mock-service.test.mjs
 node --check app.js
 ```
 
-With the preview server running and Playwright installed or supplied by the development host, run the contributor smoke test with `node browser-smoke.cjs`. Set `SMOKE_URL` for a different URL and `CHROMIUM_PATH` if system Chromium is elsewhere. The test deliberately disables local speech discovery so it can observe real MP3 playback independently of the test host's voices.
+With the preview server running and Playwright installed or supplied by the development host, run the contributor smoke test with `node browser-smoke.cjs`. Set `SMOKE_URL` for a different URL and `CHROMIUM_PATH` if system Chromium is elsewhere.
 
-## Demo behavior
+## Practice, examples, and audio
 
-- **Antwort anhören** first tries a local German device voice. Bundled offline speech is available for every main and simplified prompt if the device has no usable local German voice.
-- The submitted **Beispielantwort** follows a scripted branch. The microphone control exercises local browser recording and a basic signal check. Audio blobs are discarded in the browser. The visibly labeled simulated transcript can be accepted or edited. The app does not infer a transcript from learner audio in this preview.
-- Feedback quotes only examples actually accepted into the dialogue. Other wording gets generic encouragement without invented corrections. Audio and conversation text are never written to browser storage. The server handles per-request text in memory and has no learner or progress database.
-- The mock service uses deterministic lesson fixtures and no provider credentials. Live speech recognition, open-ended language generation, hosted playback, and paid quota enforcement belong to a separately approved live phase.
+- **Stimmen** compares three local German neural TTS profiles on the same text. Thorsten is the current course voice. Main and simpler prompts use bundled MP3s for consistent playback across devices.
+- After an incorrect preparation choice, the app explains why it does not fit, shows a suitable German answer and offers Persian translation separately. The app describes what must happen before disabled controls become available.
+- Dialogues offer answer selection, a typed attempt, and a guided example. They advance through an authored sequence with context-specific acknowledgments. Typed replies are checked against prepared variants. Unsupported wording stays on the current turn even when a real conversation partner might understand it.
+- Only a full set of checked own text answers earns a completion marker. Guided choices and examples can complete the walkthrough without earning that marker. Corrections quote only accepted own text. Completion means the preview recognized the supported answers, rather than assessing real speaking proficiency.
+- The microphone control records and replays local audio. It does not transcribe spoken words or advance the lesson. Audio and conversation text are never written to browser storage. The server handles per-request text in memory and has no learner or progress database.
 
-## Offline audio provenance
-
-The 36 MP3s in `audio/` are synthesized from the project's original main and simplified German prompts. The lead used Debian-signed eSpeak NG 1.52.0 with the German `de+f2` voice (A2 150 wpm and B1 165 wpm) and encoded to 32 kb/s MP3 with ffmpeg. Only generated audio is shipped. The preview has no synthesis runtime dependency.
-
-Each file is named `<scenario>-<level lowercase>-<1-based turn>-<main|help>.mp3`. Regenerate the corresponding files if their German text changes. The server supports single byte ranges so mobile browsers can request audio segments. Physical iOS Safari and Android Chrome capture and playback remain device checks.
+See [voice research and provenance](voice/README.md) for synthesis options, the selection and comparisons. Live speech recognition, open-ended language generation and paid quota enforcement belong to a separately approved live phase.

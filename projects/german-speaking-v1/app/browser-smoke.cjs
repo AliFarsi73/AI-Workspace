@@ -16,7 +16,6 @@ async function run() {
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
         await page.addInitScript(() => {
-          window.speechSynthesis.getVoices = () => [];
           const NativeAudio = window.Audio;
           window.Audio = function (...args) {
             window.lastPlayback = new NativeAudio(...args);
@@ -40,15 +39,17 @@ async function run() {
         assert.equal(await page.locator('.dialogue-panel [lang="fa"]').getAttribute('dir'), 'rtl');
         await page.getByRole('button', { name: 'Text anzeigen', exact: true }).click();
         assert.equal(await prompt.innerText(), lesson.turns[0].text);
+        await page.getByRole('button', { name: 'Selbst schreiben' }).click();
         for (let turn = 0; turn < lesson.turns.length; turn++) {
-          await page.getByRole('button', { name: 'Beispielantwort verwenden' }).click();
+          await page.getByRole('textbox').fill(lesson.turns[turn].sample.text);
+          await page.getByRole('button', { name: 'Textantwort prüfen' }).click();
           const progress = turn === lesson.turns.length - 1
-            ? 'Gespräch abgeschlossen' : `Runde ${turn + 2} von ${lesson.turns.length}`;
+            ? 'Dialog beendet' : `Runde ${turn + 2} von ${lesson.turns.length}`;
           await page.locator('.dialogue-meta').getByText(progress, { exact: true }).waitFor();
         }
         await page.getByRole('button', { name: 'Rückmeldung ansehen' }).click();
         await page.getByRole('heading', { name: 'Deine Rückmeldung' }).waitFor();
-        assert.equal(await page.locator('.correction').count(), lesson.feedback.corrections.length);
+        await page.getByText('Mit eigenen Textantworten abgeschlossen', { exact: false }).waitFor();
         await page.getByRole('button', { name: 'Verlauf' }).click();
         await page.getByText(scenario.title, { exact: true }).waitFor();
         assert.deepEqual(errors, []);

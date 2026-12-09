@@ -2,6 +2,8 @@
 
 Status: approved for local mock implementation at $0. The [project brief](brief.md) records the product scope. Live provider configuration, public hosting, and spending remain separate approval decisions.
 
+The first mock failed human acceptance despite passing its functional checks. The revision improves guided feedback, honest completion, and role-play continuity, and uses offline neural speech instead of the earlier browser voice and eSpeak placeholder. See the [revised acceptance criteria](brief.md#acceptance-criteria), [voice review](app/voice/README.md), and [independent learner review](validation/README.md). Live AI architecture and costs below are future proposals.
+
 ## Proposed team and permissions
 
 Use three temporary native subagents. The first two can work in parallel, and the third can validate their combined result independently. The lead owns coordination and integration decisions. The human sponsor approves the plan, sensitive actions, and final acceptance.

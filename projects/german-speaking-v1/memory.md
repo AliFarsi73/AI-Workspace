@@ -8,6 +8,7 @@
 | 2026-12-09 | Human sponsor | Authorized writing the brief, initializing project memory, and proposing the team and execution plan for approval. |
 
 | 2026-12-09 | Human sponsor | Approved the temporary team, scoped permissions, reuse strategy, architecture and workflow, with a $0 budget. Authorized local mock implementation and private Cloud preview, commit/push to the project branch and a draft PR. Live AI, public deployment, purchases and merging are outside this approval. |
+| 2026-12-09 | Human sponsor | Rejected the first technical mock in the human acceptance test. Authorized a product-quality revision with the existing team, new neural voice samples, better educational recovery and outcome checks, and updates to the existing draft PR. The cost ceiling remains $0. Paid services and public deployment require separate approval. |
 
 ## Planning evidence
 
@@ -43,3 +44,18 @@ The lead edits project records and shared reuse guidance and owns the authorized
 The validator independently derived cases from the brief, tested the colleague-only candidate, then ran the final Chromium and Node suite on the implementation recorded in commit `31144ca`. Evidence and commands are in [independent validation](validation/README.md). The validation and authoring agents communicated directly about content wording, feedback grounding, focus and spoken playback. The engineer corrected specific praise that could appear after unrelated manual replies. The designer revised three German/Persian formulations. The validator rechecked the fixes and found no remaining mock-candidate findings.
 
 Validation covered all six scenario-level flows, separate German and Persian reveals, synthetic-media microphone capture and recovery, all 36 local MP3 assets, feedback grounding, keyboard focus, a mobile-emulated layout, local completion storage, and local-only traffic. Live recognition, actual mobile devices, a dedicated screen reader, and fluent human bilingual review remain outside this test evidence. A public deployment and a live service quota require separate authorization.
+
+
+## Human acceptance rework
+
+The three previously assigned native agents were reactivated. The designer owns learning content, the engineer owns app behavior, and the validator starts from an independent review of the rejected experience. The lead also owns neural audio generation, voice sample provenance, the acceptance criteria, project records and GitHub delivery. The earlier automated success is evidence of functional behavior only. Human acceptance is pending the quality rework and new independent review.
+
+| Step | Evidence / status |
+| --- | --- |
+| Learner walkthrough and requirement reconciliation | Independent baseline walkthrough reproduced false success, generic feedback, unexplained controls, and unclear demo behavior. Acceptance criteria revised. |
+| Content and interaction | Revised all six lesson variants with plausible replies, targeted explanations, translated models and reaction text. Bounded local matching can reject valid unlisted paraphrases. Guided selections and examples do not earn own-answer history credit. |
+| Neural audio and comparison | Replaced 36 course clips with local neural Piper synthesis and published three comparable playback profiles using two speakers, all at $0. Source, license notes, and technical comparison are in [voice research](app/voice/README.md). |
+| Independent product-quality evaluation and rechecks | The reactivated validator completed a learner walkthrough and passed 18 checks on the final revision. Contributor tests passed 4 service checks and 6 Chromium flows. The lead ran axe-core 4.14.1 at 390 px and found no violations in the five scanned views. Perceptual listening, real phone and screen-reader testing, and human bilingual acceptance remain open. |
+
+
+The designer and engineer handed off the revised content and app before both sessions hit the usage limit. The lead completed audio, documentation, and contributor test updates. The independent validator resumed after the limit and completed the final learner review. The revised candidate stays on [draft PR #2](https://github.com/AliFarsi73/AI-Workspace/pull/2). No paid or live service was used.
