@@ -9,6 +9,7 @@
 
 | 2026-12-09 | Human sponsor | Approved the temporary team, scoped permissions, reuse strategy, architecture and workflow, with a $0 budget. Authorized local mock implementation and private Cloud preview, commit/push to the project branch and a draft PR. Live AI, public deployment, purchases and merging are outside this approval. |
 | 2026-12-09 | Human sponsor | Rejected the first technical mock in the human acceptance test. Authorized a product-quality revision with the existing team, new neural voice samples, better educational recovery and outcome checks, and updates to the existing draft PR. The cost ceiling remains $0. Paid services and public deployment require separate approval. |
+| 2026-12-09 | Human sponsor | Accepted the revised mock as the foundation. Authorized the gated live implementation, tests with local substitutes, and a push to draft PR #2. The budget remains $0. Live service activation, public deployment, and any spending require separate approval. |
 
 ## Planning evidence
 
@@ -59,3 +60,14 @@ The three previously assigned native agents were reactivated. The designer owns 
 
 
 The designer and engineer handed off the revised content and app before both sessions hit the usage limit. The lead completed audio, documentation, and contributor test updates. The independent validator resumed after the limit and completed the final learner review. The revised candidate stays on [draft PR #2](https://github.com/AliFarsi73/AI-Workspace/pull/2). No paid or live service was used.
+
+
+## Mock-to-real phase
+
+The same native team was reactivated. `/root/web_speech_engineer` implemented the browser consent, voice capture, text dialogue, translations, and dynamic playback. `/root/learning_designer` supplied the German level-aware dialogue and feedback prompts and the Persian translation prompt. `/root/product_validator` independently exercised the provider and browser boundaries with local doubles. The lead implemented the Worker, canonical audio checks, encrypted sessions, quota ledger, optional private Piper adapter, and activation handoff.
+
+The provider path prefers the existing Workers AI binding with Whisper large-v3-turbo and Qwen3 30B A3B FP8. Browser-local German speech is optional. For consistent neural speech on a device with no adequate local voice, an existing approved CPU host can run Piper privately. The default Worker switch is off, and the Node server remains offline-only. No external runtime activation, public deployment, or spending occurred.
+
+The independent suite passed 36 checks and the combined suite passed 40, including cancellation during recording with no upload, strict WAV validation, encrypted-token tamper and replay protection, concurrent quota reservations, fake Piper transport, on-demand Persian, and offline regression. The lead also exercised the allowlisted Worker assets and Python bridge with local fakes. The team corrected silent-mode prompt visibility, incomplete feedback wording and text-limit drift during review.
+
+The [pilot handoff](app/live-pilot.md) lists the exact account, credential, privacy and approval gates. The [independent readiness review](validation/live-prep.md) records local evidence. Real model quality, multi-device recording/playback, provider limits on the nominated Free account, and the private ingress remain unverified until separately authorized.

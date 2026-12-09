@@ -29,7 +29,7 @@ after(async () => {
   if (server?.listening) await new Promise(resolve => server.close(resolve));
 });
 
-async function withPage(check, { mobile = false, microphone = false, init } = {}) {
+async function withPage(check, { mobile = false, microphone = false, init, fakeLive } = {}) {
   const context = await browser.newContext(mobile ? devices['iPhone 13'] : {});
   const externalRequests = [];
   const pageErrors = [];
@@ -39,7 +39,10 @@ async function withPage(check, { mobile = false, microphone = false, init } = {}
   try {
     await context.route('**/*', route => {
       const requestURL = new URL(route.request().url());
-      if (requestURL.origin === origin) return route.continue();
+      if (requestURL.origin === origin) {
+        if (fakeLive && requestURL.pathname.startsWith('/api/live/')) return fakeLive(route, requestURL.pathname);
+        return route.continue();
+      }
       externalRequests.push(`${requestURL.origin}${requestURL.pathname}`);
       return route.abort('blockedbyclient');
     });
@@ -551,4 +554,185 @@ test('R06 and R07: three German samples share a comparison sentence and play loc
     }
     await fitViewport(page);
   }, { mobile: true });
+});
+
+test('L01: the local preview exposes only a disabled pilot and retains guided practice', async () => {
+  const response = await fetch(`${origin}/api/live/status`);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { enabled: false, tts: 'local-device' });
+
+  const direct = await localJSON('/api/live/session', {
+    scenario: 'colleague', level: 'A2', code: 'local-test-invite-Jt02', consent: true,
+  });
+  assert.equal(direct.status, 503);
+  assert.equal(direct.output.session, undefined);
+
+  await withPage(async page => {
+    await disabledReason(page, page.getByRole('button', { name: 'KI-Gespräch', exact: true }), /nicht freigeschaltet/);
+    const requests = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && request.url().includes('/api/live/')) requests.push(request.url());
+    });
+    await startDialogue(page, cases[0]);
+    assert.deepEqual(requests, []);
+  });
+});
+
+async function openFakePilot(page, calls) {
+  await page.getByRole('button', { name: 'KI-Gespräch', exact: true }).click();
+  await page.getByRole('button', { name: /Übung starten: Mit einer Kollegin sprechen/ }).click();
+  await page.getByRole('radio', { name: /Aufgabe noch einmal erklären/ }).check();
+  await page.getByRole('button', { name: 'Antwort prüfen' }).click();
+  await page.getByRole('button', { name: 'Gespräch starten', exact: true }).click();
+  const join = page.getByRole('button', { name: 'KI-Gespräch starten', exact: true });
+  await disabledReason(page, join, /Zugangscode.*Datenschutzhinweis/);
+  const code = page.getByLabel('Zugangscode');
+  assert.equal(await code.getAttribute('type'), 'password');
+  assert.equal(await code.getAttribute('maxlength'), '128');
+  await code.fill('local-test-invite-Jt02');
+  assert.ok(await join.isDisabled(), 'The invite code is insufficient without separate consent');
+  assert.deepEqual(calls, [], 'No learner request is sent before either prerequisite or explicit join');
+  await page.locator('#pilot-consent').check();
+  assert.ok(await join.isEnabled());
+  assert.deepEqual(calls, [], 'Consent itself does not send an invitation or audio');
+  await join.click();
+  await page.getByText('Schritt 1 von 3', { exact: true }).waitFor();
+}
+
+test('L02, L04, L07 and L08: explicit pilot sends typed or WAV turns only to fake routes', async () => {
+  const calls = [];
+  const original = 'Hallo. Was möchtest du über die Bestellung wissen?';
+  const correction = 'Frag bitte, was du prüfen sollst.';
+  const learner = 'Was soll ich bei der Bestellung prüfen?';
+  const foreign = 'Mars ist rot.';
+  const persian = 'می‌توانی دوباره سؤال کنی؟';
+  const proof = 'Du hast nach dem nächsten Schritt gefragt.';
+  await withPage(async page => {
+    await openFakePilot(page, calls);
+    assert.deepEqual(calls, [{
+      path: 'session', body: { scenario: 'colleague', level: 'A2', code: 'local-test-invite-Jt02', consent: true },
+    }]);
+
+    const dialogue = page.getByRole('region', { name: 'KI-Gespräch', exact: true });
+    const text = dialogue.locator('#live-reply');
+    assert.equal(await text.textContent(), original);
+    assert.ok(await text.isVisible(), 'The learner can read the reply with voice consent left off');
+    assert.equal(await dialogue.locator('details[open]').count(), 0, 'Persian is hidden and no translation was requested');
+    const written = page.getByRole('textbox', { name: 'Deine Textantwort' });
+    assert.equal(await written.getAttribute('maxlength'), '420');
+    const send = page.getByRole('button', { name: 'Antwort senden', exact: true });
+    await disabledReason(page, send, /Schreib eine Antwort/);
+    await written.fill(foreign);
+    await send.click();
+    await page.getByText(/Der aktuelle Schritt bleibt offen/).first().waitFor();
+    await page.getByText('Schritt 1 von 3', { exact: true }).waitFor();
+    assert.equal(await text.textContent(), correction);
+    await noCompletion(page);
+
+    const reveal = dialogue.getByText('Persische Übersetzung anzeigen', { exact: true });
+    await reveal.click();
+    const shown = dialogue.locator('details[open] [lang=fa][dir=rtl]');
+    await shown.waitFor();
+    assert.equal(await shown.textContent(), persian);
+    await reveal.click();
+    await reveal.click();
+    await dialogue.locator('details[open] [lang=fa][dir=rtl]').waitFor();
+    assert.equal(calls.filter(item => item.path === 'translation').length, 1, 'The same reply translation was cached in memory');
+
+    await written.fill(learner);
+    await send.click();
+    await page.getByText('Schritt 2 von 3', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Aufnahme starten' }).click();
+    const stop = page.getByRole('button', { name: 'Aufnahme senden' });
+    await stop.waitFor();
+    await delay(1_000);
+    assert.equal(calls.filter(item => item.path === 'turn').length, 2, 'No audio is posted while still recording');
+    await stop.click();
+    await page.getByText('Schritt 3 von 3', { exact: true }).waitFor();
+    await page.getByText('Erkannte Antwort', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Gespräch beenden' }).click();
+    await page.getByRole('heading', { name: 'Deine Rückmeldung' }).waitFor();
+    await page.getByText(proof, { exact: true }).waitFor();
+    await page.getByText('Rückmeldung zum Versuch', { exact: true }).waitFor();
+    assert.deepEqual(calls.at(-1), { path: 'feedback', body: { session: 'local-audio-token' } });
+    assert.deepEqual(await page.evaluate(() => ({
+      local: Object.keys(localStorage), session: Object.keys(sessionStorage), cookies: document.cookie,
+    })), { local: [], session: [], cookies: '' });
+    await page.getByRole('button', { name: 'Andere Situation wählen' }).click();
+    assert.equal(await page.locator('#pilot-code').count(), 0);
+    assert.equal(await page.getByText(foreign, { exact: false }).count(), 0);
+  }, {
+    microphone: true,
+    fakeLive: async (route, pathname) => {
+      const path = pathname.split('/').at(-1);
+      const request = route.request();
+      if (path === 'status') return route.fulfill({ json: { enabled: true, tts: 'local-device' } });
+      const type = request.headers()['content-type'];
+      if (path === 'turn' && type.startsWith('multipart/form-data')) {
+        const form = await new Response(request.postDataBuffer(), { headers: { 'content-type': type } }).formData();
+        const audio = form.get('audio');
+        const wav = Buffer.from(await audio.arrayBuffer());
+        calls.push({ path, fields: [...form.keys()], token: form.get('session'), mime: audio.type, wav });
+        return route.fulfill({ json: {
+          session: 'local-audio-token', accepted: true, transcript: learner, reply: 'Was machst du danach?', step: 2, total: 3, complete: false,
+        } });
+      }
+      const body = request.postDataJSON();
+      calls.push({ path, body });
+      if (path === 'session') return route.fulfill({ json: { session: 'local-open-token', reply: original, step: 0, total: 3, complete: false } });
+      if (path === 'translation') return route.fulfill({ json: { translation: persian } });
+      if (path === 'feedback') return route.fulfill({ json: { session: 'local-feedback-token', positive: proof, corrections: [] } });
+      if (path === 'turn') return route.fulfill({ json: body.text === foreign
+        ? { session: 'local-rejected-token', accepted: false, transcript: foreign, reply: correction, step: 0, total: 3, complete: false }
+        : { session: 'local-typed-token', accepted: true, transcript: learner, reply: 'Prüfe die Bestellung mit der Liste.', step: 1, total: 3, complete: false } });
+      return route.fulfill({ status: 503, json: { error: 'Unerwarteter lokaler Testpfad.' } });
+    },
+  });
+  const captures = calls.filter(item => item.wav);
+  assert.equal(captures.length, 1, 'One explicit capture maps to one fake audio request');
+  const [capture] = captures;
+  assert.deepEqual(capture.fields, ['session', 'audio']);
+  assert.equal(capture.token, 'local-typed-token');
+  assert.equal(capture.mime, 'audio/wav');
+  assert.equal(capture.wav.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(capture.wav.toString('ascii', 8, 12), 'WAVE');
+  assert.equal(capture.wav.readUInt16LE(20), 1);
+  assert.equal(capture.wav.readUInt16LE(22), 1);
+  assert.equal(capture.wav.readUInt32LE(24), 16_000);
+  assert.equal(capture.wav.readUInt16LE(34), 16);
+  assert.equal(capture.wav.readUInt32LE(40), capture.wav.length - 44);
+  assert.ok(capture.wav.length > 44 && capture.wav.length <= 480_044);
+});
+
+test('L02 and L08: leaving the pilot cancels local recording without an upload', async () => {
+  const calls = [];
+  await withPage(async page => {
+    await openFakePilot(page, calls);
+    await page.getByRole('button', { name: 'Aufnahme starten' }).click();
+    await page.getByRole('button', { name: 'Aufnahme senden' }).waitFor();
+    await page.getByRole('button', { name: 'Üben', exact: true }).click();
+    await page.getByRole('heading', { name: 'Wähle eine Situation' }).waitFor();
+    await page.waitForFunction(() => window.qaLiveMic.length === 1 &&
+      window.qaLiveMic.every(stream => stream.getTracks().every(track => track.readyState === 'ended')));
+    assert.equal(await page.locator('#pilot-code').count(), 0);
+    assert.deepEqual(calls.map(call => call.path), ['session']);
+    await noCompletion(page);
+  }, {
+    microphone: true,
+    init: () => {
+      window.qaLiveMic = [];
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async constraints => {
+        const stream = await original(constraints);
+        window.qaLiveMic.push(stream);
+        return stream;
+      };
+    },
+    fakeLive: async (route, pathname) => {
+      const path = pathname.split('/').at(-1);
+      if (path === 'status') return route.fulfill({ json: { enabled: true, tts: 'local-device' } });
+      calls.push({ path, body: path === 'session' ? route.request().postDataJSON() : undefined });
+      return route.fulfill({ json: { session: 'local-abort-token', reply: 'Was möchtest du wissen?', step: 0, total: 3, complete: false } });
+    },
+  });
 });

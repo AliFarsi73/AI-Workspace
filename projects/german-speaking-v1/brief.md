@@ -6,7 +6,7 @@ Help Persian speakers who have studied German at A2–B1 and lack speaking confi
 
 - Human sponsor: project requester. Team lead: the coordinating assistant.
 - Deliverable: a browser-based learning app that a learner can use without an account.
-- Status: Version 1 requirements and local mock implementation plan approved. Live provider use remains subject to separate approval.
+- Status: the human sponsor accepted the revised offline preview as the foundation for the gated live implementation. Live activation remains a separate decision.
 
 ## Approved requirements
 
@@ -21,7 +21,7 @@ Help Persian speakers who have studied German at A2–B1 and lack speaking confi
 
 ## Acceptance criteria
 
-The human acceptance test of the first mock failed on language-learning quality. The revised mock must meet these additional criteria before a second human acceptance request:
+The first mock failed human acceptance on language-learning quality. The revised mock was subsequently accepted as a foundation. These remain regression criteria:
 
 - **Audio:** All partner prompts and simplified variants play natural-sounding German from an auditable neural source with no paid or live calls. Three German voice samples use the same script and comparable rendering conditions. They are labeled, playable, and accessible without starting a lesson or granting microphone permission. Verify decoding and playback separately from human judgments of prosody, clarity, and listening effort.
 - **Correction and recovery:** A wrong preparation choice gets a specific explanation, the correct German example, and an optional Persian translation. The learner can retry and knows what to do next. Unavailable controls have a visible explanation tied to the relevant step.
@@ -30,6 +30,8 @@ The human acceptance test of the first mock failed on language-learning quality.
 - **Product-quality review:** Independently walk through the entire learner journey, including mistakes, keyboard navigation, Persian reveals, microphone denial, feedback, and returning to another scenario. Record findings across usability, accessibility, education, conversational realism and audio. Assign fixes and retest before inviting the human to accept the revision. Keep native-device, screen-reader, and fluent listener evidence distinct from browser automation.
 
 See the [execution plan](execution-plan.md#acceptance-and-independent-validation) for the initial checks and [the quality review](validation/README.md) for updated evidence.
+
+The live phase adds German speech recognition, context-aware A2/B1 responses, recognition of valid paraphrases, grounded corrections of actual learner sentences, optional Persian translation, and dynamic German audio. The live path must pass local tests with an inert default, request limits, authenticated ephemeral sessions, no media retention, and an aggregate quota before an activation request. After separate approval, a private, synthetic trial must independently evaluate actual AI and voice quality and validate the Free account cutoff. See the [pilot handoff](app/live-pilot.md).
 
 ## Team and workflow
 

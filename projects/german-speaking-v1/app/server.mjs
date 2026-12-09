@@ -82,6 +82,13 @@ export function createAppServer() {
   const server = http.createServer({ requestTimeout: 10_000 }, async (request, response) => {
     try {
       const path = new URL(request.url, 'http://local.invalid').pathname;
+      if (path.startsWith('/api/live/')) {
+        request.resume();
+        if (request.method === 'GET' && path === '/api/live/status') {
+          return send(response, 200, { enabled: false, tts: 'local-device' });
+        }
+        return send(response, 503, { error: 'Die Live-Übung ist nicht freigeschaltet.' });
+      }
       if (request.method === 'GET' && assets.has(path)) {
         const [file, type] = assets.get(path);
         return send(response, 200, await readFile(new URL(file, import.meta.url)), type);

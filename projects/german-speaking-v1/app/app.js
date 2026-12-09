@@ -4,11 +4,15 @@ const historyNav = document.querySelector('#nav-history');
 const voicesNav = document.querySelector('#nav-voices');
 const breadcrumb = document.querySelector('#breadcrumb');
 const announcer = document.querySelector('#announcer');
+const modeLabel = document.querySelector('#app-mode-label');
 const historyKey = 'sprechraum.written-practice.v2';
 const icons = { colleague: '▥', teacher: '◇', appointment: '☎︎' };
 
 const state = {
   page: 'home',
+  practiceMode: 'guided',
+  liveCapabilities: { enabled: false },
+  live: newLiveSession(),
   level: 'A2',
   scenarios: [],
   voices: { samples: [], selected: null },
@@ -31,7 +35,17 @@ const state = {
 let playback = null;
 let recording = null;
 let recordedClip = null;
+let deviceUtterance = null;
+const liveRequests = new Set();
 let run = 0;
+
+function newLiveSession() {
+  return {
+    consent: false, code: '', deviceAudio: false, session: '', reply: '', transcript: '', source: 'text',
+    step: 0, total: 0, complete: false, hasUtterance: false, answer: '', feedback: null,
+    speechUrl: '', speechBusy: false, translations: new Map(), pendingTranslations: new Map(),
+  };
+}
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -101,9 +115,25 @@ function home() {
         ${['A2','B1'].map(level => `<button data-action="level" data-level="${level}" aria-pressed="${state.level === level}">${level}</button>`).join('')}
       </div>
     </div>
+    ${practiceModes()}
     <section class="scenario-grid" id="scenario-grid" aria-label="Situationen">${cards}</section>
-    <p class="home-note">Diese Vorschau nutzt vorbereitete Dialoge. Eigene Textantworten werden mit hinterlegten Formulierungen verglichen.</p>
   `;
+}
+
+function practiceModes() {
+  const live = state.practiceMode === 'live';
+  return `
+    <div class="practice-mode">
+      <div class="level-picker response-picker" role="group" aria-label="Übungsart" aria-describedby="practice-mode-note">
+        <button data-action="practice-mode" data-mode="guided" aria-pressed="${!live}">Geführte Übung</button>
+        <button data-action="practice-mode" data-mode="live" aria-pressed="${live}" aria-describedby="practice-mode-note" ${state.liveCapabilities.enabled ? '' : 'disabled'}>KI-Gespräch</button>
+      </div>
+      <p class="home-note" id="practice-mode-note">${live
+        ? 'Erprobe ein freies Text- oder Sprachgespräch im privaten Pilot. Zugang und Zustimmung sind erforderlich.'
+        : state.liveCapabilities.enabled
+          ? 'Vorgefertigte Dialoge und Vergleich mit hinterlegten Formulierungen.'
+          : 'Die geführte Übung nutzt vorbereitete Dialoge. Der private KI-Pilot ist hier nicht freigeschaltet.'}</p>
+    </div>`;
 }
 
 function history() {
@@ -118,11 +148,11 @@ function history() {
 }
 
 function header() {
-  const stage = { prep: 1, talk: 2, feedback: 3 }[state.page];
+  const stage = { prep: 1, pilot: 1, talk: 2, live: 2, feedback: 3, 'live-feedback': 3 }[state.page];
   return `
     <button class="back" data-action="home"><span aria-hidden="true">←</span> Alle Situationen</button>
     <header class="page-head">
-      <p class="eyebrow">Niveau ${escape(state.level)}</p>
+      <p class="eyebrow">Niveau ${escape(state.level)}${['pilot', 'live', 'live-feedback'].includes(state.page) ? ' · KI-Pilot' : ''}</p>
       <h1 class="page-title">${escape(state.scenario.title)}</h1>
       <p class="subtitle">${escape(levelData().goal?.text ?? levelData().goal)}</p>
       ${translation(levelData().goal?.translation)}
@@ -319,19 +349,119 @@ function feedback() {
     </section>`;
 }
 
+function liveJoinHelp() {
+  if (!state.liveCapabilities.enabled) return 'Der private KI-Pilot ist nicht freigeschaltet.';
+  if (state.busy) return 'Das Gespräch wird vorbereitet.';
+  if (!state.live.code.trim() || !state.live.consent) return 'Gib den Zugangscode ein und bestätige den Datenschutzhinweis.';
+  return '';
+}
+
+function pilot() {
+  const { code, consent, deviceAudio } = state.live;
+  const help = liveJoinHelp();
+  return `${header()}
+    <section class="panel pilot-panel" aria-labelledby="pilot-title">
+      <h2 id="pilot-title">Privates KI-Gespräch</h2>
+      <p>Deine Texteingaben und gegebenenfalls kurze Tonaufnahmen werden für das Gespräch an den KI-Dienst gesendet und dort verarbeitet. Verwende bitte erfundene Namen und Angaben. Dein Gespräch erscheint nicht im lokalen Verlauf.</p>
+      <form class="pilot-form" id="pilot-form" autocomplete="off">
+        <label for="pilot-code"><strong>Zugangscode</strong></label>
+        <input id="pilot-code" type="password" maxlength="128" autocomplete="off" value="${escape(code)}" ${state.busy ? 'disabled' : ''}>
+        <label class="pilot-check"><input id="pilot-consent" type="checkbox" ${consent ? 'checked' : ''} ${state.busy ? 'disabled' : ''}><span>Ich bin mit der Verarbeitung meiner Eingaben für dieses Gespräch einverstanden.</span></label>
+        ${state.liveCapabilities.tts === 'local-device' ? `<label class="pilot-check"><input id="pilot-device-audio" type="checkbox" ${deviceAudio ? 'checked' : ''} ${state.busy ? 'disabled' : ''}><span>Eine lokale Gerätestimme für KI-Antworten verwenden, wenn eine deutsche Stimme verfügbar ist.</span></label>` : ''}
+        <div class="action-row"><button type="submit" class="primary" id="join-live" aria-describedby="pilot-help" ${help ? 'disabled' : ''}>KI-Gespräch starten</button></div>
+        <p id="pilot-help" class="action-help">${escape(help)}</p>
+      </form>
+      ${statusMessage()}
+    </section>`;
+}
+
+function liveTranslation(value, label = 'Persische Übersetzung anzeigen') {
+  if (!value) return '';
+  const saved = state.live.translations.get(value);
+  return `<details class="translation live-translation" data-translate="${escape(value)}"><summary>${escape(label)}</summary>
+    <p class="translation-result" role="status" ${saved ? 'lang="fa" dir="rtl"' : ''}>${escape(saved ?? 'Übersetzung wird geladen …')}</p></details>`;
+}
+
+function liveDialogue() {
+  const { reply, transcript, source, complete, hasUtterance, answer, speechUrl, speechBusy, deviceAudio, step, total } = state.live;
+  const locked = state.busy || Boolean(recording);
+  const tts = state.liveCapabilities.tts;
+  const voiceUsable = tts === 'piper' || (tts === 'local-device' && deviceAudio);
+  const progress = complete ? 'Dialog beendet' : `Schritt ${Math.min(step + 1, total)} von ${total}`;
+  const finishHelp = state.busy ? 'Warte auf die aktuelle Antwort.' : recording ? 'Beende zuerst die Aufnahme.'
+    : !hasUtterance ? 'Beantworte zuerst eine Frage, damit du Rückmeldung erhalten kannst.' : '';
+  return `${header()}
+    <section class="panel dialogue-panel" aria-label="KI-Gespräch">
+      <div class="dialogue-meta">
+        <span class="sound-avatar" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div><h2>${escape(state.scenario.role)}</h2><p>${escape(progress)}</p></div>
+      </div>
+      ${transcript ? `<div class="echo"><strong>${source === 'audio' ? 'Erkannte Antwort' : 'Deine letzte Antwort'}</strong><p>${escape(transcript)}</p></div>` : ''}
+      <div class="transcript live-reply" id="live-reply" ${state.transcript ? '' : 'hidden'}>${escape(reply)}</div>
+      <div class="action-row">
+        ${voiceUsable ? `<button data-action="live-play" class="primary" ${locked || speechBusy ? 'disabled' : ''}>${speechBusy ? 'Audio wird geladen …' : 'Antwort anhören'}</button>` : ''}
+        <button data-action="toggle-live-text" class="secondary" aria-expanded="${state.transcript}" aria-controls="live-reply">${state.transcript ? 'Text ausblenden' : 'Text anzeigen'}</button>
+      </div>
+      ${speechUrl ? `<audio class="recorded-clip" id="live-audio" controls src="${escape(speechUrl)}" aria-label="KI-Antwort auf Deutsch"></audio>` : ''}
+      ${!voiceUsable ? '<p class="action-help">In dieser Sitzung ist keine Stimme aktiviert. Lies die Antwort auf Deutsch.</p>' : ''}
+      ${liveTranslation(reply)}
+      <p id="audio-status" role="status" ${state.audioStatus ? '' : 'hidden'} class="note">${escape(state.audioStatus)}</p>
+    </section>
+    <section class="panel dialogue-note" aria-labelledby="live-response-title">
+      <h2 id="live-response-title">${complete ? 'Rückmeldung zum Gespräch' : 'Jetzt bist du dran'}</h2>
+      ${complete ? '' : `
+        <label class="live-answer-label" for="live-answer">Deine Textantwort</label>
+        <div class="confirmation">
+          <textarea id="live-answer" rows="2" maxlength="420" ${locked ? 'disabled' : ''}>${escape(answer)}</textarea>
+        </div>
+        <p id="live-voice-help" class="action-help">Ton wird beim Stoppen oder nach 15 Sekunden zur Erkennung gesendet.</p>
+        <div class="action-row">
+          <button data-action="send-live-text" class="primary" id="send-live-text" aria-describedby="live-text-help" ${locked || !answer.trim() ? 'disabled' : ''}>Antwort senden</button>
+          <button data-action="mic" class="secondary" id="mic-button" aria-describedby="live-voice-help" ${state.busy ? 'disabled' : ''}>${recording ? 'Aufnahme senden' : 'Aufnahme starten'}</button>
+        </div>
+        <p id="live-text-help" class="action-help">${locked ? escape(finishHelp) : !answer.trim() ? 'Schreib eine Antwort oder benutze das Mikrofon.' : ''}</p>
+      `}
+      <div class="action-row"><button data-action="finish-live" class="${complete ? 'primary' : 'quiet'}" aria-describedby="live-finish-help" ${locked || !hasUtterance ? 'disabled' : ''}>${complete ? 'Rückmeldung ansehen' : 'Gespräch beenden'}</button></div>
+      <p id="live-finish-help" class="action-help">${escape(finishHelp)}</p>
+      ${statusMessage()}
+    </section>`;
+}
+
+function liveFeedback() {
+  const { positive, corrections } = state.live.feedback;
+  return `${header()}
+    <section class="panel">
+      <h2>Deine Rückmeldung</h2>
+      ${state.live.complete ? '' : '<p class="action-help">Du hast das Gespräch vorzeitig beendet.</p>'}
+      <div class="note ${state.live.complete ? 'success' : ''}"><strong>${state.live.complete ? 'Das ist gut gelungen' : 'Rückmeldung zum Versuch'}</strong><p>${escape(positive)}</p>
+        ${liveTranslation(positive, 'Übersetzung der Rückmeldung anzeigen')}</div>
+      ${corrections.map(item => `
+        <article class="correction">
+          <h3>Das kannst du verbessern</h3>
+          <p>Deine Antwort <q>${escape(item.source)}</q></p>${liveTranslation(item.source, 'Übersetzung deiner Antwort anzeigen')}
+          <p class="better">So klingt es natürlicher <q>${escape(item.replacement)}</q></p>${liveTranslation(item.replacement, 'Übersetzung des Beispiels anzeigen')}
+          <p>${escape(item.explanation)}</p>${liveTranslation(item.explanation, 'Übersetzung der Erklärung anzeigen')}
+        </article>`).join('')}
+      <div class="action-row"><button class="primary" data-action="retry">Noch einmal üben</button><button class="secondary" data-action="home">Andere Situation wählen</button></div>
+    </section>`;
+}
+
 function render() {
   const priorFocus = document.activeElement;
   const focusAction = screen.contains(priorFocus) ? priorFocus.dataset.action : null;
   const focusLevel = priorFocus?.dataset.level;
   const focusMode = priorFocus?.dataset.mode;
   const currentPage = state.page;
+  for (const player of screen.querySelectorAll('audio')) player.pause();
+  modeLabel.textContent = ['pilot', 'live', 'live-feedback'].includes(currentPage) || (['home', 'prep'].includes(currentPage) && state.practiceMode === 'live')
+    ? 'Privater KI-Pilot' : 'Geführte Vorschau';
   announcer.textContent = state.status;
   for (const [nav, active] of [[practiceNav, !['history', 'voices'].includes(currentPage)], [historyNav, currentPage === 'history'], [voicesNav, currentPage === 'voices']]) {
     if (active) nav.setAttribute('aria-current', 'page');
     else nav.removeAttribute('aria-current');
   }
-  breadcrumb.textContent = {home: 'Übungsübersicht', history: 'Verlauf', voices: 'Stimmen', prep: 'Vorbereitung', talk: 'Gespräch', feedback: 'Rückmeldung'}[currentPage];
-  screen.innerHTML = { home, history, voices, prep, talk: dialogue, feedback }[currentPage]();
+  breadcrumb.textContent = {home: 'Übungsübersicht', history: 'Verlauf', voices: 'Stimmen', prep: 'Vorbereitung', pilot: 'Zugang', talk: 'Gespräch', live: 'KI-Gespräch', feedback: 'Rückmeldung', 'live-feedback': 'Rückmeldung'}[currentPage];
+  screen.innerHTML = { home, history, voices, prep, pilot, talk: dialogue, live: liveDialogue, feedback, 'live-feedback': liveFeedback }[currentPage]();
   if (focusAction) {
     const next = [...screen.querySelectorAll('button[data-action]')].find(button =>
       button.dataset.action === focusAction && (!focusLevel || button.dataset.level === focusLevel) &&
@@ -351,7 +481,297 @@ async function request(path, data) {
   return result;
 }
 
+async function requestLive(path, data, audio = false) {
+  if (!state.liveCapabilities.enabled || !state.live.consent) throw new Error('Das KI-Gespräch ist nicht freigeschaltet.');
+  const controller = new AbortController();
+  liveRequests.add(controller);
+  try {
+    const multipart = data instanceof FormData;
+    const response = await fetch(`/api/live/${path}`, {
+      method: 'POST',
+      headers: multipart ? undefined : { 'Content-Type': 'application/json' },
+      body: multipart ? data : JSON.stringify(data),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null);
+      throw new Error(problem?.error || 'Die Anfrage ist gerade nicht möglich. Versuche es erneut.');
+    }
+    if (!audio) return await response.json();
+    if (!response.headers.get('content-type')?.startsWith('audio/')) throw new Error('Die Antwort enthält kein abspielbares Audio.');
+    return await response.blob();
+  } finally {
+    liveRequests.delete(controller);
+  }
+}
+
+function cancelLiveRequests() {
+  for (const controller of liveRequests) controller.abort();
+  liveRequests.clear();
+}
+
+function discardLiveAudio() {
+  if (state.live.speechUrl) URL.revokeObjectURL(state.live.speechUrl);
+  state.live.speechUrl = '';
+  state.live.speechBusy = false;
+}
+
+function updateLiveConversation(result) {
+  state.live.session = result.session;
+  state.live.reply = result.reply;
+  state.live.step = result.step;
+  state.live.total = result.total;
+  state.live.complete = result.complete;
+  state.transcript = state.liveCapabilities.tts === 'local-device' && (!state.live.deviceAudio || !localGermanVoice());
+  state.audioStatus = '';
+}
+
+async function joinLive() {
+  if (liveJoinHelp() || state.practiceMode !== 'live') return;
+  const session = run;
+  state.busy = true;
+  state.status = 'KI-Gespräch wird vorbereitet …';
+  render();
+  try {
+    const result = await requestLive('session', {
+      scenario: state.scenario.id, level: state.level, code: state.live.code.trim(), consent: true,
+    });
+    if (session !== run) return;
+    state.live.code = '';
+    updateLiveConversation(result);
+    setPage('live');
+  } catch (error) {
+    if (session === run) state.status = error.message || 'Das KI-Gespräch konnte nicht gestartet werden.';
+  } finally {
+    if (session === run) {
+      state.busy = false;
+      render();
+    }
+  }
+}
+
+async function pcmWav(recordingBlob) {
+  const AudioContext = window.OfflineAudioContext ?? window.webkitOfflineAudioContext;
+  if (!AudioContext) throw new Error('Dieser Browser kann das Audioformat nicht umwandeln. Schreib bitte deine Antwort.');
+  const sampleRate = 16_000;
+  const reader = new AudioContext(1, 1, sampleRate);
+  const decoded = await reader.decodeAudioData(await recordingBlob.arrayBuffer());
+  const frames = Math.min(sampleRate * 15, Math.floor(decoded.duration * sampleRate));
+  if (frames < sampleRate * .45) throw new Error('Die Aufnahme war zu kurz. Versuche es erneut.');
+  const resampler = new AudioContext(1, frames, sampleRate);
+  const source = resampler.createBufferSource();
+  source.buffer = decoded;
+  source.connect(resampler.destination);
+  source.start();
+  const mono = (await resampler.startRendering()).getChannelData(0);
+  const encoded = new ArrayBuffer(44 + mono.length * 2);
+  const header = new DataView(encoded);
+  const chars = (offset, value) => {
+    for (let index = 0; index < value.length; index++) header.setUint8(offset + index, value.charCodeAt(index));
+  };
+  chars(0, 'RIFF');
+  header.setUint32(4, encoded.byteLength - 8, true);
+  chars(8, 'WAVE');
+  chars(12, 'fmt ');
+  header.setUint32(16, 16, true);
+  header.setUint16(20, 1, true);
+  header.setUint16(22, 1, true);
+  header.setUint32(24, sampleRate, true);
+  header.setUint32(28, sampleRate * 2, true);
+  header.setUint16(32, 2, true);
+  header.setUint16(34, 16, true);
+  chars(36, 'data');
+  header.setUint32(40, encoded.byteLength - 44, true);
+  let peak = 0;
+  for (let index = 0; index < mono.length; index++) {
+    const sample = Math.max(-1, Math.min(1, mono[index]));
+    peak = Math.max(peak, Math.abs(sample));
+    header.setInt16(44 + index * 2, sample * (sample < 0 ? 32768 : 32767), true);
+  }
+  if (peak < .003) throw new Error('Die Aufnahme war zu leise. Versuche es erneut oder schreib deine Antwort.');
+  return new Blob([encoded], { type: 'audio/wav' });
+}
+
+async function sendLiveTurn(recordingBlob) {
+  if (state.busy || recording || state.page !== 'live' || state.live.complete) return;
+  const text = state.live.answer.trim();
+  if (!recordingBlob && !text) return;
+  const session = run;
+  state.busy = true;
+  state.status = recordingBlob ? 'Aufnahme wird für die Spracherkennung vorbereitet …' : 'Antwort wird gesendet …';
+  stopVoice();
+  render();
+  try {
+    let payload = { session: state.live.session, text };
+    if (recordingBlob) {
+      const wav = await pcmWav(recordingBlob).catch(error => {
+        if (error instanceof DOMException) throw new Error('Die Aufnahme konnte nicht umgewandelt werden. Schreib deine Antwort oder versuche es erneut.');
+        throw error;
+      });
+      if (session !== run) return;
+      payload = new FormData();
+      payload.set('session', state.live.session);
+      payload.set('audio', wav, 'turn.wav');
+    }
+    const result = await requestLive('turn', payload);
+    if (session !== run) return;
+    discardLiveAudio();
+    updateLiveConversation(result);
+    state.live.transcript = result.transcript || '';
+    state.live.source = recordingBlob ? 'audio' : 'text';
+    state.live.hasUtterance ||= Boolean(result.transcript);
+    state.live.answer = !result.accepted && !recordingBlob ? text : '';
+    state.status = result.accepted ? ''
+      : result.transcript
+        ? 'Der aktuelle Schritt bleibt offen. Hör dir die Rückfrage an und versuche es erneut.'
+        : 'Die Aufnahme war nicht deutlich. Versuche es erneut oder schreib deine Antwort.';
+  } catch (error) {
+    if (session === run) state.status = error.message || 'Die Antwort konnte nicht gesendet werden.';
+  } finally {
+    if (session === run) {
+      state.busy = false;
+      render();
+      screen.querySelector(state.live.complete
+        ? '[data-action=finish-live]' : '[data-action=live-play], [data-action=toggle-live-text]')?.focus();
+    }
+  }
+}
+
+async function finishLive() {
+  if (state.busy || recording || !state.live.hasUtterance) return;
+  const session = run;
+  state.busy = true;
+  state.status = 'Rückmeldung wird erstellt …';
+  stopVoice();
+  render();
+  try {
+    const result = await requestLive('feedback', { session: state.live.session });
+    if (session !== run) return;
+    state.live.session = result.session || state.live.session;
+    state.live.feedback = result;
+    discardLiveAudio();
+    setPage('live-feedback');
+  } catch (error) {
+    if (session === run) state.status = error.message || 'Die Rückmeldung konnte nicht geladen werden.';
+  } finally {
+    if (session === run) {
+      state.busy = false;
+      render();
+    }
+  }
+}
+
+async function revealLiveTranslation(details) {
+  if (!details.open || !state.live.session) return;
+  const target = details.querySelector('.translation-result');
+  const text = details.dataset.translate;
+  const session = run;
+  target.removeAttribute('lang');
+  target.removeAttribute('dir');
+  target.textContent = 'Übersetzung wird geladen …';
+  let translationResult = state.live.translations.get(text);
+  try {
+    if (!translationResult) {
+      const pending = state.live.pendingTranslations;
+      if (!pending.has(text)) {
+        const requested = requestLive('translation', { session: state.live.session, text }).finally(() => pending.delete(text));
+        pending.set(text, requested);
+      }
+      const response = await pending.get(text);
+      translationResult = response.translation;
+      if (session === run) state.live.translations.set(text, translationResult);
+    }
+    if (session !== run || !details.isConnected) return;
+    target.lang = 'fa';
+    target.dir = 'rtl';
+    target.textContent = translationResult;
+  } catch (error) {
+    if (session === run && details.isConnected) target.textContent = error.message || 'Die Übersetzung ist gerade nicht verfügbar.';
+  }
+}
+
+function localGermanVoice() {
+  return window.speechSynthesis?.getVoices().find(voice => voice.localService && /^de(?:-|$)/i.test(voice.lang));
+}
+
+function showLiveText() {
+  state.transcript = true;
+  const text = document.querySelector('#live-reply');
+  const toggle = screen.querySelector('[data-action=toggle-live-text]');
+  if (!text || !toggle) return;
+  text.hidden = false;
+  toggle.setAttribute('aria-expanded', 'true');
+  toggle.textContent = 'Text ausblenden';
+}
+
+async function playLive() {
+  if (state.busy || recording || state.live.speechBusy || !state.live.reply) return;
+  if (state.liveCapabilities.tts === 'local-device' && state.live.deviceAudio) {
+    const synth = window.speechSynthesis;
+    const voice = localGermanVoice();
+    if (!voice || !window.SpeechSynthesisUtterance) {
+      showLiveText();
+      audioStatus('Keine deutsche Gerätestimme verfügbar. Der deutsche Text ist eingeblendet.');
+      return;
+    }
+    stopVoice();
+    const speech = new SpeechSynthesisUtterance(state.live.reply);
+    deviceUtterance = speech;
+    speech.lang = voice.lang;
+    speech.voice = voice;
+    speech.rate = state.level === 'A2' ? .92 : 1;
+    speech.onend = () => {
+      if (deviceUtterance !== speech) return;
+      deviceUtterance = null;
+      audioStatus('');
+    };
+    const failed = () => {
+      if (deviceUtterance !== speech) return;
+      deviceUtterance = null;
+      showLiveText();
+      audioStatus('Die Gerätestimme konnte die Antwort nicht vorlesen. Der deutsche Text ist eingeblendet.');
+    };
+    speech.onerror = failed;
+    audioStatus('Antwort wird mit der Gerätestimme vorgelesen …');
+    try {
+      synth.speak(speech);
+    } catch {
+      failed();
+    }
+    return;
+  }
+  if (state.liveCapabilities.tts !== 'piper') return;
+  if (state.live.speechUrl) {
+    document.querySelector('#live-audio')?.play().catch(() => audioStatus('Drücke Play in der Audiosteuerung.'));
+    return;
+  }
+  const session = run;
+  const reply = state.live.reply;
+  state.live.speechBusy = true;
+  audioStatus('Audio wird vorbereitet …');
+  render();
+  try {
+    const audio = await requestLive('speech', { session: state.live.session, text: reply }, true);
+    if (session !== run || reply !== state.live.reply) return;
+    state.live.speechUrl = URL.createObjectURL(audio);
+    audioStatus('');
+  } catch (error) {
+    if (session === run && reply === state.live.reply) audioStatus(error.message || 'Die Antwort konnte nicht abgespielt werden.');
+  } finally {
+    if (session === run && reply === state.live.reply) {
+      state.live.speechBusy = false;
+      render();
+      document.querySelector('#live-audio')?.play().catch(() => audioStatus('Drücke Play in der Audiosteuerung.'));
+    }
+  }
+}
+
 function stopVoice() {
+  if (deviceUtterance) {
+    deviceUtterance.onend = deviceUtterance.onerror = null;
+    deviceUtterance = null;
+    window.speechSynthesis.cancel();
+  }
   if (!playback) return;
   playback.onended = playback.onerror = null;
   playback.pause();
@@ -413,6 +833,9 @@ function abortRecording() {
 
 function returnTo(page) {
   run++;
+  cancelLiveRequests();
+  discardLiveAudio();
+  state.live = newLiveSession();
   stopVoice();
   abortRecording();
   discardClip();
@@ -494,6 +917,7 @@ async function microphone() {
     return;
   }
   const session = run;
+  const live = state.page === 'live';
   state.busy = true;
   state.status = 'Warte auf Zugriff auf das Mikrofon …';
   render();
@@ -511,7 +935,7 @@ async function microphone() {
     const entry = { recorder, stream, signal: false, context: null, chunks: [] };
     recording = entry;
     const AudioContext = window.AudioContext ?? window.webkitAudioContext;
-    if (AudioContext) {
+    if (!live && AudioContext) {
       try {
         entry.context = new AudioContext();
         const analyser = entry.context.createAnalyser();
@@ -539,6 +963,10 @@ async function microphone() {
         state.status = 'Die Aufnahme war zu kurz oder zu leise. Versuche es erneut oder schreib deine Antwort.';
       } else {
         const sample = new Blob(entry.chunks, { type: recorder.mimeType || entry.chunks[0].type });
+        if (live) {
+          sendLiveTurn(sample);
+          return;
+        }
         recordedClip = URL.createObjectURL(sample);
         state.status = 'Du kannst deine Aufnahme jetzt anhören. Schreib deine Antwort in das Textfeld.';
       }
@@ -608,12 +1036,41 @@ screen.addEventListener('play', event => {
   }
 }, true);
 screen.addEventListener('input', event => {
+  if (event.target.id === 'pilot-code') {
+    state.live.code = event.target.value;
+    updateLiveJoinControls();
+    return;
+  }
+  if (event.target.id === 'live-answer') {
+    state.live.answer = event.target.value;
+    document.querySelector('#send-live-text').disabled = !state.live.answer.trim();
+    document.querySelector('#live-text-help').textContent = state.live.answer.trim() ? '' : 'Schreib eine Antwort oder benutze das Mikrofon.';
+    return;
+  }
   if (event.target.id !== 'confirm-text') return;
   state.answerText = event.target.value;
   document.querySelector('#text-button').disabled = !state.answerText.trim();
   document.querySelector('#text-button-help').textContent = state.answerText.trim() ? '' : 'Gib zuerst eine Antwort ein.';
 });
+function updateLiveJoinControls() {
+  const help = liveJoinHelp();
+  document.querySelector('#join-live').disabled = Boolean(help);
+  document.querySelector('#pilot-help').textContent = help;
+}
+screen.addEventListener('toggle', event => {
+  if (event.target.matches?.('details[data-translate]')) revealLiveTranslation(event.target);
+}, true);
+screen.addEventListener('submit', event => {
+  if (event.target.id !== 'pilot-form') return;
+  event.preventDefault();
+  joinLive();
+});
 screen.addEventListener('change', event => {
+  if (event.target.id === 'pilot-consent') {
+    state.live.consent = event.target.checked;
+    updateLiveJoinControls();
+  }
+  if (event.target.id === 'pilot-device-audio') state.live.deviceAudio = event.target.checked;
   if (event.target.name === 'exercise') {
     state.answer = Number(event.target.value);
     state.prepChecked = false;
@@ -635,6 +1092,10 @@ screen.addEventListener('click', event => {
   switch (button.dataset.action) {
     case 'home': returnTo('home'); break;
     case 'level': state.level = button.dataset.level; render(); break;
+    case 'practice-mode':
+      if (button.dataset.mode === 'guided' || state.liveCapabilities.enabled) state.practiceMode = button.dataset.mode;
+      render();
+      break;
     case 'pick': begin(state.scenarios.find(item => item.id === button.dataset.scenario)); break;
     case 'retry': begin(state.scenario); break;
     case 'check':
@@ -642,7 +1103,10 @@ screen.addEventListener('click', event => {
       render();
       document.querySelector('#prep-status')?.focus();
       break;
-    case 'start': setPage('talk'); break;
+    case 'start': setPage(state.practiceMode === 'live' ? 'pilot' : 'talk'); break;
+    case 'send-live-text': sendLiveTurn(); break;
+    case 'finish-live': finishLive(); break;
+    case 'live-play': playLive(); break;
     case 'play':
     case 'repeat': play(); break;
     case 'simplify':
@@ -652,9 +1116,10 @@ screen.addEventListener('click', event => {
       render();
       play();
       break;
+    case 'toggle-live-text':
     case 'toggle-transcript': {
       state.transcript = !state.transcript;
-      const box = document.querySelector('#cue-text');
+      const box = document.querySelector(state.page === 'live' ? '#live-reply' : '#cue-text');
       box.hidden = !state.transcript;
       button.setAttribute('aria-expanded', String(state.transcript));
       button.textContent = state.transcript ? 'Text ausblenden' : 'Text anzeigen';
@@ -675,9 +1140,15 @@ screen.addEventListener('click', event => {
 });
 window.addEventListener('pagehide', () => {
   run++;
+  cancelLiveRequests();
   abortRecording();
   discardClip();
+  discardLiveAudio();
   stopVoice();
+  if (['pilot', 'live', 'live-feedback'].includes(state.page)) {
+    state.live = newLiveSession();
+    state.page = 'home';
+  }
   state.busy = false;
   state.status = '';
   state.audioStatus = '';
@@ -686,9 +1157,14 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) render();
 });
 
-Promise.all([request('/api/scenarios'), request('/api/voices').catch(() => state.voices)]).then(([scenarios, voices]) => {
+Promise.all([
+  request('/api/scenarios'),
+  request('/api/voices').catch(() => state.voices),
+  request('/api/live/status').catch(() => ({ enabled: false })),
+]).then(([scenarios, voices, capabilities]) => {
   state.scenarios = scenarios;
   state.voices = voices;
+  state.liveCapabilities = { enabled: capabilities.enabled === true, tts: capabilities.tts };
   render();
 }).catch(() => {
   screen.innerHTML = '<section class="panel"><h1>Übungen nicht verfügbar</h1><p role="alert">Lade die Seite neu, um es noch einmal zu versuchen.</p></section>';

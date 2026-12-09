@@ -190,3 +190,14 @@ footer span:first-child { font-weight: 760; }
 .voice-card audio { width: 100%; margin-top: 15px; }
 .comparison-text { border-left: 3px solid #8e73d6; margin: 0 0 17px; padding: 8px 13px; color: var(--muted); line-height: 1.55; }
 button[disabled] { cursor: not-allowed; }
+
+.practice-mode { margin: 0 0 17px; }
+.practice-mode .response-picker { margin-top: 0; }
+.practice-mode .home-note { margin: 7px 0 0; }
+.pilot-panel > p { margin-top: 11px; }
+.pilot-form { display: grid; gap: 12px; margin-top: 18px; }
+.pilot-form > input { width: min(100%, 300px); border: 1px solid var(--line); padding: 8px 10px; border-radius: 9px; }
+.pilot-check { display: flex; align-items: flex-start; gap: 8px; line-height: 1.5; }
+.pilot-check input { flex: 0 0 auto; margin: .28em 0 0; accent-color: var(--purple); }
+.live-answer-label { display: block; margin-top: 14px; font-size: .9rem; font-weight: 760; }
+.live-answer-label + .confirmation { margin-top: 5px; }
