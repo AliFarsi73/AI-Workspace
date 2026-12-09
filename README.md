@@ -1,6 +1,6 @@
 # AI-Workspace
 
-A personal workspace for temporary AI teams. The human approves the project objective, team, and permissions. A lead coordinates native subagents to design, implement, and independently review the work.
+A personal workspace for temporary AI teams. The human sponsor and team lead jointly choose the team size, roles, responsibilities, and workflow for each project. The lead coordinates native subagents, and every final deliverable receives independent validation suited to the project.
 
 | Path | Purpose |
 | --- | --- |
@@ -16,7 +16,7 @@ A personal workspace for temporary AI teams. The human approves the project obje
 ## Start a project
 
 1. Copy the [project brief](core/templates/project-brief.md) into `projects/<slug>/brief.md` and create `projects/<slug>/memory.md` for the project's decisions, approvals, and evidence.
-2. Agree on the objective, team, permissions, and acceptance criteria with the human sponsor.
-3. Use the [project lifecycle](core/playbooks/project-lifecycle.md) and the [agent assignment](core/templates/agent-assignment.md) to coordinate the team and prepare the work for review.
+2. Agree on the objective, team, workflow, permissions, acceptance criteria, and independent validation plan with the human sponsor.
+3. Use the [project lifecycle](core/playbooks/project-lifecycle.md) and the [agent assignment](core/templates/agent-assignment.md) to coordinate the team and prepare the final deliverable for validation and handoff.
 
 The workspace uses Markdown and Git. Run the workflow through your host's native subagent controls.

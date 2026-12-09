@@ -2,23 +2,23 @@
 
 ## Scope and team formation
 
-Work inside this repository and within the project paths and permissions assigned by the human. Read the active project's brief and memory before doing project work. Ask the human to approve the objective, team membership, roles, access, and any changes to that scope. The human can also perform project work.
+Work inside this repository and within the approved project paths and permissions. Read the active project's brief and memory before doing project work. The human sponsor and team lead jointly determine the objective, team size, roles, responsibilities, access, and collaboration workflow. Record their decisions in the brief, and get explicit human approval for the plan and any changes to its scope or permissions.
 
-The lead forms a temporary team with the host's native subagent capability. Use native messaging and wait for each assigned deliverable. Raise missing host capabilities to the human. Review the [project lifecycle](core/playbooks/project-lifecycle.md) for handoffs and closeout.
+The lead starts temporary agents using the host's native subagent capability. Use native messaging and wait for assigned deliverables where the workflow calls for a handoff. Raise missing host capabilities to the human.
 
 ## Responsibilities and permissions
 
-These are roles for a project. Record the people or native agent sessions assigned to them in the project brief.
+The human sponsor and lead can both contribute to project work. The sponsor approves sensitive actions and accepts the result. The lead coordinates assignments and handoffs, maintains the project records, and reports outcomes.
 
-| Role | Responsibility | Allowed actions within approved scope |
-| --- | --- | --- |
-| Human sponsor | Sets direction, approves the team and sensitive actions, accepts the result | Approves or denies specific requests |
-| Lead | Coordinates assignments and handoffs, resolves conflicts, presents results | Reads approved context, maintains the approved project records, assigns work within approved permissions |
-| Architect | Designs the structure and approach | Reads approved context, proposes decisions and acceptance checks |
-| Builder | Implements the approved approach | Edits assigned paths and runs approved local checks |
-| Reviewer | Independently validates the implementation against acceptance criteria | Reads approved context, inspects the diff, runs allowed non-mutating checks and reports findings |
+Choose roles and distribute responsibilities according to the work. For example, an Architect can propose a design, a Builder can implement it, and a Reviewer can check it. Projects can use different role names, combine responsibilities where independence permits, or use a different number of agents.
 
-Give each assignment only the paths, tools, and actions it needs. Keep write ownership explicit and coordinate before changing overlapping paths. Communicate decisions, evidence, and blockers to the lead and confirm handoffs through native messages. The Builder handles review fixes and the Reviewer verifies them.
+Give each assignment only the paths, tools, and actions it needs. Keep write ownership explicit and coordinate before changing overlapping paths. Communicate decisions, evidence, and blockers to the lead and confirm handoffs through native messages.
+
+## Independent validation
+
+Independently validate the final deliverable against the project's acceptance criteria before handoff. The human sponsor and lead jointly choose who or what validates, the method, and the evidence to record. A human or agent validator must be independent of producing the deliverable they assess. Automated validation must use checks or evidence independent of the work being assessed. Choose a method that fits the deliverable and its risks, such as a peer review, an independent test suite, or a comparison against an authoritative source.
+
+Record the result, evidence, and any limits in project memory. Route findings to the responsible contributor and independently recheck affected criteria after fixes. See the [project lifecycle](core/playbooks/project-lifecycle.md) for coordination and closeout.
 
 ## Human approval
 
