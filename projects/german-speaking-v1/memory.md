@@ -28,7 +28,7 @@ Independent fixture design starts in parallel with the implementation. Validatio
 | Content contract and fixtures | Designer sent the colleague fixture first, followed by teacher and appointment fixtures, directly to the engineer and validator. Validator prepared criteria independently before inspecting implementation. |
 | First scenario | Colleague A2/B1 fixture audit passed. Before enabling the other scenarios, the lead verified colleague A2 in Chromium from preparation through three replies and grounded feedback, with a successful local MP3 response. |
 | All scenarios and independent review | Complete for the mock candidate. The engineer enabled all six scenario-level variants. The independent validator passed 16 tests, and contributor checks passed four service tests and six Chromium flows. |
-| Private preview and draft PR | Private preview verified on loopback in shared Cloud Chrome. Draft PR publication is authorized for the project branch. |
+| Private preview and draft PR | Sprechraum opened and verified in private shared Cloud Chrome. The project branch was pushed and [draft PR #2](https://github.com/AliFarsi73/AI-Workspace/pull/2) opened against main. |
 
 | Native agent ID | Role, permissions, and initial handoff |
 | --- | --- |
@@ -40,6 +40,6 @@ The lead edits project records and shared reuse guidance and owns the authorized
 
 ### Validation evidence
 
-The validator independently derived cases from the brief, tested the colleague-only candidate, then ran the final Chromium and Node suite. Evidence and commands are in [independent validation](validation/README.md). The validation and authoring agents communicated directly about content wording, feedback grounding, focus and spoken playback. The engineer corrected specific praise that could appear after unrelated manual replies. The designer revised three German/Persian formulations. The validator rechecked the fixes and found no remaining mock-candidate findings.
+The validator independently derived cases from the brief, tested the colleague-only candidate, then ran the final Chromium and Node suite on the implementation recorded in commit `31144ca`. Evidence and commands are in [independent validation](validation/README.md). The validation and authoring agents communicated directly about content wording, feedback grounding, focus and spoken playback. The engineer corrected specific praise that could appear after unrelated manual replies. The designer revised three German/Persian formulations. The validator rechecked the fixes and found no remaining mock-candidate findings.
 
 Validation covered all six scenario-level flows, separate German and Persian reveals, synthetic-media microphone capture and recovery, all 36 local MP3 assets, feedback grounding, keyboard focus, a mobile-emulated layout, local completion storage, and local-only traffic. Live recognition, actual mobile devices, a dedicated screen reader, and fluent human bilingual review remain outside this test evidence. A public deployment and a live service quota require separate authorization.
