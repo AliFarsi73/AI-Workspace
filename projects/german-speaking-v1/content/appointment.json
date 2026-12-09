@@ -1,0 +1,174 @@
+{
+  "id": "appointment",
+  "title": "Telefonisch einen Termin vereinbaren",
+  "description": "Nenne den Grund, schlage eine Zeit vor und bestätige den Termin.",
+  "role": "Mitarbeiterin am Telefon",
+  "levels": {
+    "A2": {
+      "goal": {
+        "text": "Erkläre, warum du anrufst. Schlage einen Termin vor und bestätige den Tag und die Uhrzeit.",
+        "translation": "توضیح بده چرا تماس گرفته‌ای. زمانی پیشنهاد کن و روز و ساعت قرار را تأیید کن."
+      },
+      "prep": {
+        "question": "Dein Fahrrad ist kaputt. Wie bittest du in der Werkstatt um einen Termin?",
+        "translation": "دوچرخه‌ات خراب است. چطور از تعمیرگاه وقت می‌گیری؟",
+        "options": [
+          {
+            "text": "Ich habe mein Fahrrad schon abgeholt.",
+            "translation": "دوچرخه‌ام را از قبل تحویل گرفته‌ام."
+          },
+          {
+            "text": "Ich möchte einen Termin für die Reparatur meines Fahrrads.",
+            "translation": "برای تعمیر دوچرخه‌ام وقت می‌خواهم."
+          },
+          {
+            "text": "Wo ist die Bushaltestelle?",
+            "translation": "ایستگاه اتوبوس کجاست؟"
+          }
+        ],
+        "correctIndex": 1,
+        "feedback": {
+          "text": "In diesem Satz nennst du den Terminwunsch und den Grund für deinen Anruf.",
+          "translation": "در این جمله هم درخواست وقت می‌کنی و هم دلیل تماس را می‌گویی."
+        }
+      },
+      "turns": [
+        {
+          "text": "Guten Tag, Fahrradwerkstatt. Wie kann ich Ihnen helfen?",
+          "translation": "سلام، تعمیرگاه دوچرخه هستیم. چطور می‌توانم کمکتان کنم؟",
+          "sample": {
+            "text": "Mein Fahrrad ist kaputt. Ich möchte einen Termin für die Reparatur.",
+            "translation": "دوچرخه‌ام خراب شده است. برای تعمیرش وقت می‌خواهم."
+          },
+          "help": {
+            "text": "Hallo, hier ist die Werkstatt. Warum rufen Sie an?",
+            "translation": "سلام، از تعمیرگاه صحبت می‌کنم. برای چه تماس گرفته‌اید؟"
+          }
+        },
+        {
+          "text": "Gern. Wann können Sie Ihr Fahrrad vorbeibringen?",
+          "translation": "با کمال میل. چه زمانی می‌توانید دوچرخه‌تان را بیاورید؟",
+          "sample": {
+            "text": "Haben Sie ein Termin am Dienstag um fünfzehn Uhr?",
+            "translation": "سه‌شنبه ساعت پانزده وقت خالی دارید؟"
+          },
+          "help": {
+            "text": "An welchem Tag und um wie viel Uhr können Sie kommen?",
+            "translation": "چه روزی و چه ساعتی می‌توانید بیایید؟"
+          }
+        },
+        {
+          "text": "Dienstag um fünfzehn Uhr ist frei. Passt der Termin für Sie?",
+          "translation": "سه‌شنبه ساعت پانزده وقت خالی داریم. این وقت برایتان مناسب است؟",
+          "sample": {
+            "text": "Ja, ich bringe mein Fahrrad am Dienstag um fünfzehn Uhr vorbei.",
+            "translation": "بله، سه‌شنبه ساعت پانزده دوچرخه‌ام را می‌آورم."
+          },
+          "help": {
+            "text": "Sie können am Dienstag um fünfzehn Uhr kommen. Ist das gut für Sie?",
+            "translation": "می‌توانید سه‌شنبه ساعت پانزده بیایید. برایتان مناسب است؟"
+          }
+        }
+      ],
+      "feedback": {
+        "praise": {
+          "text": "Du hast den Grund erklärt und am Ende den Tag und die Uhrzeit genannt.",
+          "translation": "علت تماس را توضیح دادی و در پایان روز و ساعت را گفتی."
+        },
+        "corrections": [
+          {
+            "source": "Haben Sie ein Termin am Dienstag um fünfzehn Uhr?",
+            "sourceTranslation": "سه‌شنبه ساعت پانزده وقت خالی دارید؟",
+            "replacement": "Haben Sie einen Termin am Dienstag um fünfzehn Uhr?",
+            "replacementTranslation": "سه‌شنبه ساعت پانزده وقت خالی دارید؟",
+            "explanation": "Es heißt „der Termin“. Nach „haben“ sagst du hier „einen Termin“.",
+            "translation": "حرف تعریف «Termin»، «der» است. بعد از «haben» در اینجا می‌گویی «einen Termin»."
+          }
+        ]
+      }
+    },
+    "B1": {
+      "goal": {
+        "text": "Beschreibe das Problem am Telefon. Wenn deine erste Zeit belegt ist, vereinbare und bestätige einen neuen Termin.",
+        "translation": "مشکل را تلفنی توضیح بده. اگر اولین زمان پیشنهادی‌ات پر است، زمان دیگری هماهنگ و تأیید کن."
+      },
+      "prep": {
+        "question": "Der gewünschte Termin ist belegt. Wie fragst du freundlich nach einer Alternative am Nachmittag?",
+        "translation": "زمان دلخواهت پر است. چطور محترمانه می‌پرسی آیا برای بعدازظهر وقت دیگری هست؟",
+        "options": [
+          {
+            "text": "Ist mein Fahrrad heute schon fertig?",
+            "translation": "دوچرخه‌ام امروز آماده است؟"
+          },
+          {
+            "text": "Können Sie den Termin bitte absagen?",
+            "translation": "می‌توانید لطفاً قرار را لغو کنید؟"
+          },
+          {
+            "text": "Hätten Sie an einem anderen Nachmittag noch einen Termin frei?",
+            "translation": "بعدازظهر یک روز دیگر هنوز وقت خالی دارید؟"
+          }
+        ],
+        "correctIndex": 2,
+        "feedback": {
+          "text": "Mit „an einem anderen Nachmittag“ lässt du den Tag offen. „Hätten Sie“ klingt höflich.",
+          "translation": "با «an einem anderen Nachmittag» روز مشخصی تعیین نمی‌کنی. «Hätten Sie» محترمانه به گوش می‌رسد."
+        }
+      },
+      "turns": [
+        {
+          "text": "Guten Tag, Fahrradwerkstatt. Wie kann ich Ihnen helfen?",
+          "translation": "سلام، تعمیرگاه دوچرخه هستیم. چطور می‌توانم کمکتان کنم؟",
+          "sample": {
+            "text": "Die Bremse an meinem Fahrrad quietscht seit gestern. Hätten Sie am Dienstag um fünfzehn Uhr Zeit?",
+            "translation": "ترمز دوچرخه‌ام از دیروز جیرجیر می‌کند. سه‌شنبه ساعت پانزده وقت دارید؟"
+          },
+          "help": {
+            "text": "Hier ist die Werkstatt. Was ist mit Ihrem Fahrrad und wann möchten Sie kommen?",
+            "translation": "از تعمیرگاه صحبت می‌کنم. دوچرخه‌تان چه مشکلی دارد و چه زمانی می‌خواهید بیایید؟"
+          }
+        },
+        {
+          "text": "Am Dienstag ist leider alles belegt. Ich habe am Mittwoch noch einen Termin um elf Uhr und am Donnerstag einen um sechzehn Uhr.",
+          "translation": "متأسفانه سه‌شنبه همهٔ وقت‌ها پر است. چهارشنبه ساعت یازده و پنج‌شنبه ساعت شانزده وقت خالی دارم.",
+          "sample": {
+            "text": "Mittwoch kann ich nicht, weil ich muss arbeiten. Wäre Donnerstag nachmittags möglich?",
+            "translation": "چهارشنبه نمی‌توانم چون باید کار کنم. پنج‌شنبه بعدازظهر ممکن است؟"
+          },
+          "help": {
+            "text": "Dienstag geht nicht. Mittwoch um elf oder Donnerstag um sechzehn Uhr geht. Was passt Ihnen?",
+            "translation": "سه‌شنبه ممکن نیست. چهارشنبه ساعت یازده یا پنج‌شنبه ساعت شانزده می‌شود. کدام برایتان مناسب است؟"
+          }
+        },
+        {
+          "text": "Ja, Donnerstag um sechzehn Uhr ist frei. Bringen Sie Ihr Fahrrad bitte direkt zur Werkstatt. Soll ich den Termin eintragen?",
+          "translation": "بله، پنج‌شنبه ساعت شانزده وقت خالی است. لطفاً دوچرخه‌تان را مستقیم به تعمیرگاه بیاورید. این وقت را ثبت کنم؟",
+          "sample": {
+            "text": "Ja, bitte. Ich bringe das Fahrrad am Donnerstag um sechzehn Uhr in die Werkstatt.",
+            "translation": "بله، لطفاً. پنج‌شنبه ساعت شانزده دوچرخه را به تعمیرگاه می‌آورم."
+          },
+          "help": {
+            "text": "Donnerstag um sechzehn Uhr geht. Bringen Sie das Rad zur Werkstatt. Soll ich den Termin für Sie eintragen?",
+            "translation": "پنج‌شنبه ساعت شانزده می‌شود. دوچرخه را به تعمیرگاه بیاورید. این وقت را برایتان ثبت کنم؟"
+          }
+        }
+      ],
+      "feedback": {
+        "praise": {
+          "text": "Du hast das Problem beschrieben, eine Alternative gewählt und den neuen Termin klar bestätigt.",
+          "translation": "مشکل را توضیح دادی، زمان دیگری انتخاب کردی و وقت جدید را به‌روشنی تأیید کردی."
+        },
+        "corrections": [
+          {
+            "source": "Mittwoch kann ich nicht, weil ich muss arbeiten. Wäre Donnerstag nachmittags möglich?",
+            "sourceTranslation": "چهارشنبه نمی‌توانم چون باید کار کنم. پنج‌شنبه بعدازظهر ممکن است؟",
+            "replacement": "Mittwoch kann ich nicht, weil ich arbeiten muss. Wäre Donnerstag nachmittags möglich?",
+            "replacementTranslation": "چهارشنبه نمی‌توانم چون باید کار کنم. پنج‌شنبه بعدازظهر ممکن است؟",
+            "explanation": "Im Teil nach „weil“ steht das Verb „muss“ am Ende.",
+            "translation": "در بخش بعد از «weil»، فعل «muss» در پایان می‌آید."
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "id": "teacher",
+  "title": "Mit einer Lehrerin sprechen",
+  "description": "Frag nach deinem Kind und vereinbare den nächsten Schritt.",
+  "role": "Lehrerin",
+  "levels": {
+    "A2": {
+      "goal": {
+        "text": "Frage, wie es deinem Kind in der Schule geht. Vereinbare eine kleine Übung für zu Hause.",
+        "translation": "بپرس وضعیت فرزندت در مدرسه چطور است. توافق کنید که در خانه یک تمرین کوتاه انجام بدهد."
+      },
+      "prep": {
+        "question": "Du möchtest wissen, wie es deinem Kind in der Schule geht. Was fragst du die Lehrerin?",
+        "translation": "می‌خواهی بدانی وضعیت فرزندت در مدرسه چطور است. از معلم چه می‌پرسی؟",
+        "options": [
+          {
+            "text": "Wann machen Sie Mittagspause?",
+            "translation": "چه زمانی برای ناهار استراحت می‌کنید؟"
+          },
+          {
+            "text": "Haben Sie das Buch schon?",
+            "translation": "کتاب را از قبل دارید؟"
+          },
+          {
+            "text": "Wie geht es meinem Kind im Unterricht?",
+            "translation": "وضعیت فرزندم سر کلاس چطور است؟"
+          }
+        ],
+        "correctIndex": 2,
+        "feedback": {
+          "text": "So fragst du die Lehrerin freundlich und direkt nach deinem Kind.",
+          "translation": "با این جمله، محترمانه و مستقیم از معلم دربارهٔ وضعیت فرزندت می‌پرسی."
+        }
+      },
+      "turns": [
+        {
+          "text": "Guten Tag! Schön, dass Sie da sind. Was möchten Sie wissen?",
+          "translation": "سلام! خوشحالم که آمدید. می‌خواهید چه چیزی بدانید؟",
+          "sample": {
+            "text": "Wie geht mein Kind im Unterricht?",
+            "translation": "وضعیت فرزندم سر کلاس چطور است؟"
+          },
+          "help": {
+            "text": "Guten Tag! Welche Frage haben Sie zu Ihrem Kind?",
+            "translation": "سلام! دربارهٔ فرزندتان چه سؤالی دارید؟"
+          }
+        },
+        {
+          "text": "Ihr Kind arbeitet gut mit. Laut lesen fällt ihm noch schwer. Können Sie zu Hause mit ihm üben?",
+          "translation": "فرزندتان در کلاس خوب مشارکت می‌کند. خواندن با صدای بلند هنوز برایش دشوار است. می‌توانید در خانه با او تمرین کنید؟",
+          "sample": {
+            "text": "Ja, gern. Was können wir zu Hause üben?",
+            "translation": "بله، با کمال میل. در خانه چه چیزی می‌توانیم تمرین کنیم؟"
+          },
+          "help": {
+            "text": "Ihr Kind macht im Unterricht gut mit. Laut lesen ist noch nicht leicht. Können Sie zu Hause helfen?",
+            "translation": "فرزندتان در کلاس خوب مشارکت می‌کند. خواندن با صدای بلند هنوز برایش آسان نیست. در خانه می‌توانید کمک کنید؟"
+          }
+        },
+        {
+          "text": "Lesen Sie jeden Abend fünf Minuten zusammen. Passt das für Sie?",
+          "translation": "هر شب پنج دقیقه با هم کتاب بخوانید. برایتان مناسب است؟",
+          "sample": {
+            "text": "Ja, wir lesen ab heute jeden Abend fünf Minuten zusammen.",
+            "translation": "بله، از امروز هر شب پنج دقیقه با هم کتاب می‌خوانیم."
+          },
+          "help": {
+            "text": "Fünf Minuten gemeinsam lesen, jeden Abend. Ist das möglich?",
+            "translation": "هر شب پنج دقیقه با هم بخوانید. این کار ممکن است؟"
+          }
+        }
+      ],
+      "feedback": {
+        "praise": {
+          "text": "Du hast nach dem Unterricht gefragt und die Übung für zu Hause konkret bestätigt.",
+          "translation": "دربارهٔ کلاس پرسیدی و دقیق تأیید کردی که در خانه چه تمرینی انجام می‌دهید."
+        },
+        "corrections": [
+          {
+            "source": "Wie geht mein Kind im Unterricht?",
+            "sourceTranslation": "وضعیت فرزندم سر کلاس چطور است؟",
+            "replacement": "Wie geht es meinem Kind im Unterricht?",
+            "replacementTranslation": "وضعیت فرزندم سر کلاس چطور است؟",
+            "explanation": "In der Frage „Wie geht es …?“ brauchst du „es“. Sag danach „meinem Kind“.",
+            "translation": "در سؤال «Wie geht es …?» باید «es» را بیاوری. بعد از آن بگو «meinem Kind»."
+          }
+        ]
+      }
+    },
+    "B1": {
+      "goal": {
+        "text": "Bitte die Lehrerin um ein konkretes Beispiel. Schlage eine Übung vor und vereinbare, wann ihr wieder darüber sprecht.",
+        "translation": "از معلم یک مثال مشخص بخواه. تمرینی پیشنهاد کن و هماهنگ کنید چه زمانی دوباره دربارهٔ آن صحبت کنید."
+      },
+      "prep": {
+        "question": "Die Lehrerin sagt, dein Kind sei in Gruppen still. Du möchtest wissen, wann das passiert. Was fragst du?",
+        "translation": "معلم می‌گوید فرزندت در گروه ساکت است. می‌خواهی بدانی چه زمانی این اتفاق می‌افتد. چه می‌پرسی؟",
+        "options": [
+          {
+            "text": "Können Sie mir ein Beispiel aus dem Unterricht nennen?",
+            "translation": "می‌توانید یک مثال از کلاس برایم بزنید؟"
+          },
+          {
+            "text": "Können Sie bitte langsamer sprechen?",
+            "translation": "می‌توانید لطفاً آهسته‌تر صحبت کنید؟"
+          },
+          {
+            "text": "Ist die Gruppenarbeit schon vorbei?",
+            "translation": "کار گروهی تمام شده است؟"
+          }
+        ],
+        "correctIndex": 0,
+        "feedback": {
+          "text": "Mit einem Beispiel kannst du besser verstehen, in welcher Situation dein Kind Hilfe braucht.",
+          "translation": "یک مثال کمک می‌کند بهتر بفهمی فرزندت در چه موقعیتی به کمک نیاز دارد."
+        }
+      },
+      "turns": [
+        {
+          "text": "Guten Tag. Ihr Kind erledigt Einzelaufgaben gut. Bei Gruppenaufgaben spricht es noch wenig.",
+          "translation": "سلام. فرزندتان کارهای فردی را خوب انجام می‌دهد. در کارهای گروهی هنوز کم حرف می‌زند.",
+          "sample": {
+            "text": "Können Sie mir dafür ein Beispiel nennen?",
+            "translation": "می‌توانید یک مثال در این مورد برایم بزنید؟"
+          },
+          "help": {
+            "text": "Allein arbeitet Ihr Kind gut. In der Gruppe sagt es wenig.",
+            "translation": "فرزندتان به‌تنهایی خوب کار می‌کند. در گروه کم حرف می‌زند."
+          }
+        },
+        {
+          "text": "Bei der letzten Gruppenaufgabe hatte Ihr Kind eine Idee, hat sie aber erst nach der Stunde erzählt. Was könnte helfen?",
+          "translation": "در آخرین کار گروهی، فرزندتان ایده‌ای داشت، ولی تازه بعد از کلاس آن را گفت. چه چیزی می‌تواند کمک کند؟",
+          "sample": {
+            "text": "Ich schlage vor, dass wir üben zu Hause, eine Idee laut zu sagen.",
+            "translation": "پیشنهاد می‌کنم در خانه تمرین کنیم که یک ایده را با صدای بلند بیان کند."
+          },
+          "help": {
+            "text": "Ihr Kind hatte eine Idee, hat sie aber später gesagt. Welche Übung schlagen Sie vor?",
+            "translation": "فرزندتان ایده‌ای داشت، ولی آن را بعداً گفت. چه تمرینی پیشنهاد می‌دهید؟"
+          }
+        },
+        {
+          "text": "Das passt gut. Ich spreche nächste Woche zuerst allein mit Ihrem Kind über seine Idee. Wir können am Freitag kurz darüber sprechen. Passt Ihnen das?",
+          "translation": "این پیشنهاد خوب است. هفتهٔ آینده اول دونفره از فرزندتان دربارهٔ ایده‌اش می‌پرسم. می‌توانیم جمعه کوتاه درباره‌اش حرف بزنیم. برایتان مناسب است؟",
+          "sample": {
+            "text": "Ja, Freitag passt. Wir üben vorher zu Hause und sprechen dann darüber, wie es gelaufen ist.",
+            "translation": "بله، جمعه مناسب است. قبلش در خانه تمرین می‌کنیم و بعد دربارهٔ نتیجه حرف می‌زنیم."
+          },
+          "help": {
+            "text": "Ich spreche erst allein mit Ihrem Kind. Am Freitag sprechen wir wieder. Haben Sie dann Zeit?",
+            "translation": "اول با فرزندتان دونفره صحبت می‌کنم. جمعه دوباره با هم صحبت می‌کنیم. آن روز وقت دارید؟"
+          }
+        }
+      ],
+      "feedback": {
+        "praise": {
+          "text": "Du hast ein Beispiel erfragt, eine Übung vorgeschlagen und den Freitag bestätigt.",
+          "translation": "یک مثال خواستی، تمرینی پیشنهاد کردی و جمعه را تأیید کردی."
+        },
+        "corrections": [
+          {
+            "source": "Ich schlage vor, dass wir üben zu Hause, eine Idee laut zu sagen.",
+            "sourceTranslation": "پیشنهاد می‌کنم در خانه تمرین کنیم که یک ایده را با صدای بلند بیان کند.",
+            "replacement": "Ich schlage vor, dass wir zu Hause üben, eine Idee laut zu sagen.",
+            "replacementTranslation": "پیشنهاد می‌کنم در خانه تمرین کنیم که یک ایده را با صدای بلند بیان کند.",
+            "explanation": "Sag zuerst „zu Hause“ und dann „üben“. So klingt der Vorschlag flüssiger.",
+            "translation": "اول «zu Hause» و بعد «üben» را بگو. این‌طوری پیشنهادت روان‌تر به گوش می‌رسد."
+          }
+        ]
+      }
+    }
+  }
+}

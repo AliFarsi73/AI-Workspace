@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f2">
+  <title>Sprechraum – Deutsch sprechen üben</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#screen">Zum Inhalt</a>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Sprechraum, Startseite">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Sprechraum<span class="brand-dot">.</span></span>
+      </a>
+      <nav class="navigation" aria-label="Hauptnavigation">
+        <button id="nav-practice" class="nav-link" aria-current="page"><span class="nav-icon" aria-hidden="true">▦</span> Üben</button>
+        <button id="nav-history" class="nav-link"><span class="nav-icon" aria-hidden="true">◷</span> Verlauf</button>
+      </nav>
+      <div class="sidebar-note">
+        <span class="note-icon" aria-hidden="true">i</span>
+        <div><strong>Dein Übungsraum</strong><p>Ohne Konto. Dein Verlauf bleibt in diesem Browser.</p></div>
+      </div>
+    </aside>
+    <div class="main-layout">
+      <header class="topbar">
+        <span id="breadcrumb">Übungsübersicht</span>
+        <span class="demo-label"><i aria-hidden="true"></i> Demo mit Beispielantworten</span>
+      </header>
+      <div id="announcer" class="sr-only" role="status"></div>
+      <main id="screen" class="main-content" tabindex="-1">
+        <p role="status">Übungen werden geladen …</p>
+      </main>
+      <footer><span>Sprechraum</span><span>Deutsch üben · A2–B1</span></footer>
+    </div>
+  </div>
+</body>
+</html>
