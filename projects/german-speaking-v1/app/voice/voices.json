@@ -1,0 +1,21 @@
+{
+  "selected": "thorsten",
+  "transcript": "Guten Tag! Ich brauche einen Termin für mein Fahrrad. Haben Sie am Freitag um zehn Uhr Zeit?",
+  "samples": [
+    {
+      "id": "thorsten",
+      "name": "Thorsten",
+      "description": "Hochdeutsche Stimme mit neutraler Betonung. Diese Stimme hörst du in den Übungen."
+    },
+    {
+      "id": "kerstin",
+      "name": "Kerstin",
+      "description": "Andere Sprecherin zum Vergleich von Stimme und Sprechtempo."
+    },
+    {
+      "id": "thorsten-expressive",
+      "name": "Thorsten · ausdrucksstark",
+      "description": "Derselbe Sprecher mit lebhafterer Betonung."
+    }
+  ]
+}

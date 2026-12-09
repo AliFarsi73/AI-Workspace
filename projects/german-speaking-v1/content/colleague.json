@@ -1,0 +1,516 @@
+{
+  "id": "colleague",
+  "title": "Mit einer Kollegin sprechen",
+  "description": "Frag nach einer Aufgabe und fasse die Anweisungen zusammen.",
+  "role": "Kollegin",
+  "levels": {
+    "A2": {
+      "goal": {
+        "text": "Frage, was du tun sollst. Kläre die Abgabezeit und wiederhole die Aufgabe.",
+        "translation": "بپرس چه کاری باید انجام بدهی. مهلت تحویل را مشخص کن و کار را دوباره به زبان خودت بگو."
+      },
+      "prep": {
+        "question": "Du hast die Aufgabe nicht verstanden. Was kannst du sagen?",
+        "translation": "متوجه نشده‌ای چه کاری باید انجام بدهی. چه می‌توانی بگویی؟",
+        "options": [
+          {
+            "text": "Kannst du mir die Aufgabe noch einmal erklären?",
+            "translation": "می‌توانی یک بار دیگر توضیح بدهی چه کاری باید انجام بدهم؟",
+            "feedback": {
+              "text": "Du bittest freundlich darum, die Aufgabe noch einmal zu erklären.",
+              "translation": "محترمانه می‌خواهی کار را دوباره توضیح دهند."
+            }
+          },
+          {
+            "text": "Wann machen wir zusammen Pause?",
+            "translation": "چه زمانی با هم استراحت می‌کنیم؟",
+            "feedback": {
+              "text": "Du fragst nach der Pause. Für diese Situation brauchst du eine Erklärung zur Aufgabe.",
+              "translation": "دربارهٔ زمان استراحت می‌پرسی. در این موقعیت باید بخواهی کار را توضیح دهند."
+            }
+          },
+          {
+            "text": "Die Aufgabe ist schon fertig.",
+            "translation": "کار از قبل انجام شده است.",
+            "feedback": {
+              "text": "Damit sagst du, dass du schon fertig bist. Du sollst hier fragen, was du tun sollst.",
+              "translation": "با این جمله می‌گویی که کار تمام شده است. اینجا باید بپرسی چه کاری انجام بدهی."
+            }
+          }
+        ],
+        "correctIndex": 0,
+        "feedback": {
+          "text": "Mit dieser Frage bittest du direkt und freundlich um eine Erklärung.",
+          "translation": "با این سؤال، مستقیم و دوستانه درخواست توضیح می‌کنی."
+        }
+      },
+      "turns": [
+        {
+          "text": "Hallo, hast du kurz Zeit? Kannst du morgen eine Bestellung für mich prüfen?",
+          "translation": "سلام، کمی وقت داری؟ می‌توانی فردا یک سفارش را برایم بررسی کنی؟",
+          "sample": {
+            "text": "Kannst du mir erklären, was ich machen soll?",
+            "translation": "می‌توانی توضیح بدهی باید چه کاری انجام بدهم؟"
+          },
+          "help": {
+            "text": "Schau dir bitte morgen die Bestellung an. Kannst du das machen?",
+            "translation": "لطفاً فردا نگاهی به سفارش بینداز. می‌توانی این کار را انجام بدهی؟"
+          },
+          "expectation": {
+            "text": "Frag, was du bei der Bestellung prüfen sollst.",
+            "translation": "بپرس در سفارش چه چیزی را باید بررسی کنی."
+          },
+          "recovery": {
+            "text": "Es geht um eine Bestellung. Bitte die Kollegin, dir die Aufgabe zu erklären.",
+            "translation": "موضوع یک سفارش است. از همکارت بخواه کار را برایت توضیح بدهد."
+          },
+          "accepted": [
+            {
+              "text": "Was genau soll ich bei der Bestellung prüfen?",
+              "translation": "دقیقاً چه چیزی را باید در سفارش بررسی کنم؟"
+            },
+            {
+              "text": "Kannst du mir die Aufgabe bitte genauer erklären?",
+              "translation": "می‌توانی لطفاً دقیق‌تر توضیح بدهی چه کاری باید انجام بدهم؟"
+            },
+            {
+              "text": "Kannst du mir erklären, was ich muss machen?",
+              "translation": "می‌توانی توضیح بدهی باید چه کاری انجام بدهم؟"
+            }
+          ],
+          "choices": [
+            {
+              "text": "Kannst du mir erklären, was ich machen soll?",
+              "translation": "می‌توانی توضیح بدهی باید چه کاری انجام بدهم؟",
+              "correct": true,
+              "feedback": {
+                "text": "Du bittest klar und freundlich um eine Erklärung.",
+                "translation": "روشن و دوستانه درخواست توضیح می‌کنی."
+              }
+            },
+            {
+              "text": "Die Bestellung ist schon angekommen.",
+              "translation": "سفارش از قبل رسیده است.",
+              "correct": false,
+              "feedback": {
+                "text": "Du sagst, dass die Bestellung da ist. Frag stattdessen, was du prüfen sollst.",
+                "translation": "می‌گویی سفارش رسیده است. اینجا بپرس چه چیزی را باید بررسی کنی."
+              }
+            },
+            {
+              "text": "Wann machst du Pause?",
+              "translation": "چه زمانی استراحت می‌کنی؟",
+              "correct": false,
+              "feedback": {
+                "text": "Die Pause gehört hier nicht zur Aufgabe. Frage nach den Anweisungen zur Bestellung.",
+                "translation": "زمان استراحت به کار مربوط نیست. دربارهٔ دستورهای مربوط به سفارش بپرس."
+              }
+            }
+          ]
+        },
+        {
+          "text": "Klar. Vergleiche die Bestellung mit der Liste und schick mir danach eine kurze Nachricht. Was möchtest du noch wissen?",
+          "translation": "حتماً. سفارش را با فهرست مقایسه کن و بعد یک پیام کوتاه برایم بفرست. می‌خواهی چه چیز دیگری بدانی؟",
+          "sample": {
+            "text": "Bis wann brauchst du die Nachricht?",
+            "translation": "تا چه زمانی به پیام نیاز داری؟"
+          },
+          "help": {
+            "text": "Prüfe die Bestellung mit der Liste und schreib mir kurz. Hast du noch eine Frage?",
+            "translation": "سفارش را با فهرست بررسی کن و یک پیام کوتاه برایم بفرست. سؤال دیگری داری؟"
+          },
+          "expectation": {
+            "text": "Frag nach der Uhrzeit für die Nachricht.",
+            "translation": "بپرس پیام را تا چه ساعتی باید بفرستی."
+          },
+          "recovery": {
+            "text": "Die Kollegin hat erklärt, was du tun sollst. Frage jetzt, bis wann sie die Nachricht braucht.",
+            "translation": "همکارت توضیح داده چه کاری باید بکنی. حالا بپرس تا چه زمانی به پیام نیاز دارد."
+          },
+          "accepted": [
+            {
+              "text": "Bis wann soll ich dir schreiben?",
+              "translation": "تا چه زمانی باید برایت بنویسم؟"
+            },
+            {
+              "text": "Wann soll ich dir die Nachricht schicken?",
+              "translation": "چه زمانی باید پیام را برایت بفرستم؟"
+            }
+          ],
+          "choices": [
+            {
+              "text": "Wo ist der Pausenraum?",
+              "translation": "اتاق استراحت کجاست؟",
+              "correct": false,
+              "feedback": {
+                "text": "Du fragst nach einem Ort. Hier fehlt noch die Uhrzeit für die Nachricht.",
+                "translation": "دربارهٔ یک مکان می‌پرسی. اینجا هنوز باید زمان فرستادن پیام معلوم شود."
+              }
+            },
+            {
+              "text": "Bis wann brauchst du die Nachricht?",
+              "translation": "تا چه زمانی به پیام نیاز داری؟",
+              "correct": true,
+              "feedback": {
+                "text": "Mit „bis wann“ klärst du den spätesten Zeitpunkt.",
+                "translation": "با «bis wann» آخرین مهلت را می‌پرسی."
+              }
+            },
+            {
+              "text": "Ich schreibe dir irgendwann morgen.",
+              "translation": "فردا یک وقتی برایت می‌نویسم.",
+              "correct": false,
+              "feedback": {
+                "text": "„Irgendwann“ lässt den Zeitpunkt offen. Frage, bis wann die Nachricht da sein soll.",
+                "translation": "«Irgendwann» زمان را نامشخص می‌گذارد. بپرس پیام تا چه زمانی باید برسد."
+              }
+            }
+          ]
+        },
+        {
+          "text": "Bitte bis zehn Uhr. Sag mir kurz, was du jetzt machst.",
+          "translation": "لطفاً تا ساعت ده. کوتاه بگو حالا چه کار می‌کنی.",
+          "sample": {
+            "text": "Ich vergleiche die Bestellung mit der Liste und schicke dir bis zehn Uhr eine Nachricht.",
+            "translation": "سفارش را با فهرست مقایسه می‌کنم و تا ساعت ده برایت پیام می‌فرستم."
+          },
+          "help": {
+            "text": "Schreib mir bis zehn Uhr. Kannst du die Aufgabe wiederholen?",
+            "translation": "تا ساعت ده برایم بنویس. می‌توانی بگویی چه کاری باید انجام بدهی؟"
+          },
+          "expectation": {
+            "text": "Bestätige die Aufgabe und die Nachricht bis zehn Uhr.",
+            "translation": "کار را تأیید کن و بگو تا ساعت ده پیام می‌فرستی."
+          },
+          "recovery": {
+            "text": "Wiederhole beide Punkte: Was prüfst du, und bis wann schreibst du?",
+            "translation": "هر دو نکته را دوباره بگو: چه چیزی را بررسی می‌کنی و تا چه ساعتی پیام می‌فرستی؟"
+          },
+          "acknowledgment": {
+            "text": "Genau. Danke dir!",
+            "translation": "دقیقاً. ممنون!"
+          },
+          "accepted": [
+            {
+              "text": "Ich prüfe die Bestellung mit der Liste und schreibe dir bis 10 Uhr.",
+              "translation": "سفارش را با فهرست بررسی می‌کنم و تا ساعت ده برایت می‌نویسم."
+            },
+            {
+              "text": "Ich vergleiche die Bestellung mit der Liste. Bis zehn Uhr schreibe ich dir.",
+              "translation": "سفارش را با فهرست مقایسه می‌کنم. تا ساعت ده برایت می‌نویسم."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Ich schicke dir bis elf Uhr eine Nachricht.",
+              "translation": "تا ساعت یازده برایت پیام می‌فرستم.",
+              "correct": false,
+              "feedback": {
+                "text": "Vereinbart ist zehn Uhr. Sag auch, dass du die Bestellung mit der Liste vergleichst.",
+                "translation": "قرار شد تا ساعت ده. همچنین بگو که سفارش را با فهرست مقایسه می‌کنی."
+              }
+            },
+            {
+              "text": "Ich sehe mir die Liste an.",
+              "translation": "نگاهی به فهرست می‌اندازم.",
+              "correct": false,
+              "feedback": {
+                "text": "Du sollst zwei Dinge vergleichen und danach bis zehn Uhr schreiben. Nenne beides.",
+                "translation": "باید دو چیز را مقایسه کنی و بعد تا ساعت ده پیام بدهی. هر دو را بگو."
+              }
+            },
+            {
+              "text": "Ich vergleiche die Bestellung mit der Liste und schicke dir bis zehn Uhr eine Nachricht.",
+              "translation": "سفارش را با فهرست مقایسه می‌کنم و تا ساعت ده برایت پیام می‌فرستم.",
+              "correct": true,
+              "feedback": {
+                "text": "Du bestätigst sowohl die Aufgabe als auch die Uhrzeit.",
+                "translation": "هم کار را تأیید می‌کنی و هم ساعت را."
+              }
+            }
+          ]
+        }
+      ],
+      "feedback": {
+        "praise": {
+          "text": "Du hast nach der Uhrzeit gefragt und die Aufgabe klar wiederholt.",
+          "translation": "زمان تحویل را پرسیدی و کار را به‌روشنی دوباره توضیح دادی."
+        },
+        "corrections": [
+          {
+            "source": "Kannst du mir erklären, was ich muss machen?",
+            "sourceTranslation": "می‌توانی توضیح بدهی باید چه کاری انجام بدهم؟",
+            "replacement": "Kannst du mir erklären, was ich machen muss?",
+            "replacementTranslation": "می‌توانی توضیح بدهی باید چه کاری انجام بدهم؟",
+            "explanation": "Im Teil nach „was“ steht „muss“ am Ende.",
+            "translation": "در بخش بعد از «was»، فعل «muss» در پایان جمله می‌آید."
+          }
+        ]
+      },
+      "setting": {
+        "text": "Deine Kollegin bittet dich um Hilfe für morgen. Du hörst die Aufgabe zum ersten Mal.",
+        "translation": "همکارت برای فردا از تو کمک می‌خواهد. اولین بار است که دربارهٔ این کار می‌شنوی."
+      }
+    },
+    "B1": {
+      "goal": {
+        "text": "Kläre, was zuerst wichtig ist und was du bei einem Fehler tun sollst. Fasse den Plan zusammen.",
+        "translation": "روشن کن چه چیزی اولویت دارد و اگر اشتباهی بود چه باید بکنی. برنامه را خلاصه کن."
+      },
+      "prep": {
+        "question": "Es gibt zwei Aufgaben und wenig Zeit. Wie fragst du nach der Reihenfolge?",
+        "translation": "دو کار هست و وقت کم است. چطور می‌پرسی کدام کار را باید اول انجام بدهی؟",
+        "options": [
+          {
+            "text": "Sind die Aufgaben schon fertig?",
+            "translation": "کارها از قبل انجام شده‌اند؟",
+            "feedback": {
+              "text": "Du fragst, ob die Arbeit schon fertig ist. Für die Planung brauchst du die Reihenfolge.",
+              "translation": "می‌پرسی آیا کارها تمام شده‌اند. برای برنامه‌ریزی به ترتیب کارها نیاز داری."
+            }
+          },
+          {
+            "text": "Welche Aufgabe soll ich zuerst erledigen?",
+            "translation": "کدام کار را باید اول انجام بدهم؟",
+            "feedback": {
+              "text": "Mit „zuerst“ fragst du, welche Aufgabe Vorrang hat.",
+              "translation": "با «zuerst» می‌پرسی کدام کار اولویت دارد."
+            }
+          },
+          {
+            "text": "Kannst du mir morgen Bescheid sagen?",
+            "translation": "می‌توانی فردا به من خبر بدهی؟",
+            "feedback": {
+              "text": "Du bittest um eine spätere Nachricht. Kläre jetzt, welche Aufgabe zuerst dran ist.",
+              "translation": "می‌خواهی بعداً به تو خبر بدهند. الان مشخص کن کدام کار باید اول انجام شود."
+            }
+          }
+        ],
+        "correctIndex": 1,
+        "feedback": {
+          "text": "Mit „zuerst“ fragst du klar nach der wichtigsten Aufgabe für den Moment.",
+          "translation": "با «zuerst» روشن می‌پرسی بهتر است فعلاً کدام کار را اول انجام بدهی."
+        }
+      },
+      "turns": [
+        {
+          "text": "Hast du kurz Zeit? Morgen müssen wir die Bestellung prüfen und die neue Liste vorbereiten. Wir haben nur bis Mittag Zeit.",
+          "translation": "کمی وقت داری؟ فردا باید سفارش را بررسی کنیم و فهرست جدید را آماده کنیم. فقط تا ظهر وقت داریم.",
+          "sample": {
+            "text": "Welche Aufgabe hat Priorität?",
+            "translation": "کدام کار اولویت دارد؟"
+          },
+          "help": {
+            "text": "Es gibt zwei Aufgaben: die Bestellung prüfen und die Liste vorbereiten. Alles muss bis Mittag fertig sein.",
+            "translation": "دو کار داریم: بررسی سفارش و آماده کردن فهرست. همه‌چیز باید تا ظهر آماده باشد."
+          },
+          "expectation": {
+            "text": "Kläre, welche der beiden Aufgaben du zuerst machen sollst.",
+            "translation": "مشخص کن از بین این دو کار کدام را باید اول انجام بدهی."
+          },
+          "recovery": {
+            "text": "Es gibt zwei Aufgaben und wenig Zeit. Frage, welche du zuerst erledigen sollst.",
+            "translation": "دو کار داری و وقت کم است. بپرس کدام را باید اول انجام بدهی."
+          },
+          "accepted": [
+            {
+              "text": "Was soll ich zuerst erledigen?",
+              "translation": "کدام کار را باید اول انجام بدهم؟"
+            },
+            {
+              "text": "Soll ich zuerst die Bestellung prüfen oder die Liste vorbereiten?",
+              "translation": "اول سفارش را بررسی کنم یا فهرست را آماده کنم؟"
+            },
+            {
+              "text": "Welche Aufgabe hat zuerst Priorität?",
+              "translation": "کدام کار اولویت دارد؟"
+            }
+          ],
+          "choices": [
+            {
+              "text": "Welche Aufgabe hat Priorität?",
+              "translation": "کدام کار اولویت دارد؟",
+              "correct": true,
+              "feedback": {
+                "text": "Du fragst direkt nach der Priorität.",
+                "translation": "مستقیم دربارهٔ اولویت می‌پرسی."
+              }
+            },
+            {
+              "text": "Bis wann ist deine Mittagspause?",
+              "translation": "استراحت ناهارت تا چه زمانی است؟",
+              "correct": false,
+              "feedback": {
+                "text": "Die Kollegin hat Mittag als Frist genannt. Frag, welche Arbeit du zuerst angehen sollst.",
+                "translation": "همکارت ظهر را به‌عنوان مهلت گفته است. بپرس باید کدام کار را اول شروع کنی."
+              }
+            },
+            {
+              "text": "Ich lasse die Bestellung bis morgen liegen.",
+              "translation": "تا فردا به سفارش رسیدگی نمی‌کنم.",
+              "correct": false,
+              "feedback": {
+                "text": "So legst du selbst eine Reihenfolge fest. Frage zuerst, was der Kollegin wichtig ist.",
+                "translation": "اینجا خودت ترتیب کارها را تعیین می‌کنی. اول بپرس چه کاری برای همکارت مهم‌تر است."
+              }
+            }
+          ]
+        },
+        {
+          "text": "Die Bestellung ist wichtiger. Manchmal stimmt die Zahl auf der Liste nicht mit der Bestellung überein. Was möchtest du dazu noch wissen?",
+          "translation": "سفارش مهم‌تر است. گاهی تعدادِ درج‌شده در فهرست با سفارش یکی نیست. در این مورد چه چیز دیگری می‌خواهی بدانی؟",
+          "sample": {
+            "text": "Was soll ich machen, wenn ich einen Fehler finde?",
+            "translation": "اگر اشتباهی پیدا کنم، چه کار باید بکنم؟"
+          },
+          "help": {
+            "text": "Die Bestellung kommt zuerst. Vielleicht findest du einen Fehler bei den Zahlen.",
+            "translation": "اول سفارش را بررسی کن. شاید در عددها اشتباهی پیدا کنی."
+          },
+          "expectation": {
+            "text": "Frage nach dem Vorgehen, falls die Zahlen verschieden sind.",
+            "translation": "بپرس اگر عددها با هم فرق داشته باشند چه کار باید بکنی."
+          },
+          "recovery": {
+            "text": "Es könnte einen Fehler bei den Zahlen geben. Bitte um eine Anweisung für diesen Fall.",
+            "translation": "ممکن است عددها اشتباه باشند. بپرس در این حالت چه کاری باید انجام بدهی."
+          },
+          "accepted": [
+            {
+              "text": "Wie soll ich vorgehen, wenn die Zahlen nicht übereinstimmen?",
+              "translation": "اگر عددها با هم مطابق نباشند، چه کار باید بکنم؟"
+            },
+            {
+              "text": "Was mache ich, falls eine Zahl nicht stimmt?",
+              "translation": "اگر عددی درست نباشد، چه کار می‌کنم؟"
+            },
+            {
+              "text": "Was soll ich machen, wenn ich finde einen Fehler?",
+              "translation": "اگر اشتباهی پیدا کنم، چه کار باید بکنم؟"
+            }
+          ],
+          "choices": [
+            {
+              "text": "Ich ändere alle Zahlen in der Liste.",
+              "translation": "همهٔ عددهای فهرست را عوض می‌کنم.",
+              "correct": false,
+              "feedback": {
+                "text": "Es ist noch nicht klar, welche Zahl richtig ist. Frage erst, wie du mit einem Unterschied umgehen sollst.",
+                "translation": "هنوز معلوم نیست کدام عدد درست است. اول بپرس اگر تفاوتی بود چه کار باید بکنی."
+              }
+            },
+            {
+              "text": "Was soll ich machen, wenn ich einen Fehler finde?",
+              "translation": "اگر اشتباهی پیدا کنم، چه کار باید بکنم؟",
+              "correct": true,
+              "feedback": {
+                "text": "Deine Frage nennt die Bedingung, unter der du Hilfe brauchst.",
+                "translation": "در سؤالت مشخص می‌کنی در چه شرایطی به راهنمایی نیاز داری."
+              }
+            },
+            {
+              "text": "Dann mache ich die neue Liste zuerst.",
+              "translation": "پس اول فهرست جدید را آماده می‌کنم.",
+              "correct": false,
+              "feedback": {
+                "text": "Die Bestellung hat Vorrang. Frage nach dem nächsten Schritt bei einem Fehler.",
+                "translation": "سفارش اولویت دارد. بپرس اگر اشتباهی بود قدم بعدی چیست."
+              }
+            }
+          ]
+        },
+        {
+          "text": "Sag mir sofort Bescheid, wenn eine Zahl nicht stimmt. Wenn alles passt, bereitest du danach die neue Liste vor. Kannst du den Plan kurz zusammenfassen?",
+          "translation": "اگر عددی درست نیست، فوراً خبرم کن. اگر همه‌چیز درست بود، بعد فهرست جدید را آماده کن. می‌توانی برنامه را کوتاه خلاصه کنی؟",
+          "sample": {
+            "text": "Ich prüfe zuerst die Bestellung. Wenn ich einen Fehler finde, sage ich dir Bescheid. Sonst bereite ich die Liste vor.",
+            "translation": "اول سفارش را بررسی می‌کنم. اگر اشتباهی پیدا کنم، به تو خبر می‌دهم. اگر همه‌چیز درست بود، فهرست را آماده می‌کنم."
+          },
+          "help": {
+            "text": "Melde einen Fehler sofort. Ist alles richtig, machst du die neue Liste. Was machst du in diesen zwei Fällen?",
+            "translation": "اگر اشتباهی هست، فوراً خبر بده. اگر همه‌چیز درست است، فهرست جدید را آماده کن. در این دو حالت چه کار می‌کنی؟"
+          },
+          "expectation": {
+            "text": "Fasse zusammen, was du zuerst machst und was in beiden Fällen folgt.",
+            "translation": "خلاصه بگو اول چه کار می‌کنی و بعد در هر دو حالت چه کاری انجام می‌دهی."
+          },
+          "recovery": {
+            "text": "Die Zusammenfassung braucht drei Punkte: Bestellung zuerst, Fehler melden, sonst Liste vorbereiten.",
+            "translation": "در خلاصه سه نکته را بیاور: اول سفارش، اگر اشتباهی بود خبر بده، وگرنه فهرست را آماده کن."
+          },
+          "acknowledgment": {
+            "text": "Genau so machen wir es. Danke!",
+            "translation": "دقیقاً همین کار را می‌کنیم. ممنون!"
+          },
+          "accepted": [
+            {
+              "text": "Zuerst prüfe ich die Bestellung. Einen Fehler melde ich dir. Wenn alles stimmt, bereite ich die Liste vor.",
+              "translation": "اول سفارش را بررسی می‌کنم. اگر اشتباهی باشد به تو خبر می‌دهم. اگر همه‌چیز درست باشد فهرست را آماده می‌کنم."
+            },
+            {
+              "text": "Ich prüfe die Bestellung zuerst und sage dir bei einem Fehler Bescheid. Wenn alles passt, mache ich die neue Liste.",
+              "translation": "اول سفارش را بررسی می‌کنم و اگر اشتباهی باشد به تو خبر می‌دهم. اگر همه‌چیز درست باشد فهرست جدید را آماده می‌کنم."
+            }
+          ],
+          "choices": [
+            {
+              "text": "Ich mache die neue Liste zuerst und prüfe dann die Bestellung.",
+              "translation": "اول فهرست جدید را آماده می‌کنم و بعد سفارش را بررسی می‌کنم.",
+              "correct": false,
+              "feedback": {
+                "text": "Hier ist die Reihenfolge vertauscht. Bestätige, dass du die Bestellung zuerst prüfst.",
+                "translation": "اینجا ترتیب جابه‌جا شده است. تأیید کن که اول سفارش را بررسی می‌کنی."
+              }
+            },
+            {
+              "text": "Wenn ich einen Fehler finde, mache ich die Liste fertig.",
+              "translation": "اگر اشتباهی پیدا کنم، فهرست را تمام می‌کنم.",
+              "correct": false,
+              "feedback": {
+                "text": "Einen Fehler sollst du melden. Die Liste bereitest du vor, wenn die Zahlen stimmen.",
+                "translation": "اگر اشتباهی پیدا کنی باید خبر بدهی. وقتی عددها درست باشند فهرست را آماده می‌کنی."
+              }
+            },
+            {
+              "text": "Ich prüfe zuerst die Bestellung. Wenn ich einen Fehler finde, sage ich dir Bescheid. Sonst bereite ich die Liste vor.",
+              "translation": "اول سفارش را بررسی می‌کنم. اگر اشتباهی پیدا کنم، به تو خبر می‌دهم. اگر همه‌چیز درست بود، فهرست را آماده می‌کنم.",
+              "correct": true,
+              "feedback": {
+                "text": "Du gibst die Reihenfolge wieder und nennst beide Fälle.",
+                "translation": "ترتیب را دوباره می‌گویی و به هر دو حالت اشاره می‌کنی."
+              }
+            }
+          ]
+        }
+      ],
+      "feedback": {
+        "praise": {
+          "text": "Du hast die Reihenfolge geklärt und erklärt, was du in beiden Fällen machst.",
+          "translation": "ترتیب کارها را مشخص کردی و توضیح دادی در هر دو حالت چه کار می‌کنی."
+        },
+        "corrections": [
+          {
+            "source": "Welche Aufgabe hat zuerst Priorität?",
+            "sourceTranslation": "کدام کار اولویت دارد؟",
+            "replacement": "Welche Aufgabe hat Priorität?",
+            "replacementTranslation": "کدام کار اولویت دارد؟",
+            "explanation": "„Priorität“ sagt hier schon, was zuerst wichtig ist.",
+            "translation": "در اینجا «Priorität» خودش نشان می‌دهد کدام کار در اولویت است."
+          },
+          {
+            "source": "Was soll ich machen, wenn ich finde einen Fehler?",
+            "sourceTranslation": "اگر اشتباهی پیدا کنم، چه کار باید بکنم؟",
+            "replacement": "Was soll ich machen, wenn ich einen Fehler finde?",
+            "replacementTranslation": "اگر اشتباهی پیدا کنم، چه کار باید بکنم؟",
+            "explanation": "Nach „wenn“ steht das Verb „finde“ am Ende.",
+            "translation": "در بخش بعد از «wenn»، فعل «finde» در پایان می‌آید."
+          }
+        ]
+      },
+      "setting": {
+        "text": "Zwei Aufgaben müssen bis Mittag fertig sein. Du willst wissen, womit du anfangen sollst und was bei einem Fehler passiert.",
+        "translation": "دو کار باید تا ظهر تمام شوند. می‌خواهی بدانی با کدام شروع کنی و اگر اشتباهی بود چه کار کنی."
+      }
+    }
+  }
+}
